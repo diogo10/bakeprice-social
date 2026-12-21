@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5eee7">
+  <title>BakePrice Social</title>
+  <style>
+    :root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif;color:#29231f;background:#f5eee7}
+    *{box-sizing:border-box}body{margin:0;padding:32px 18px}.wrap{max-width:760px;margin:auto}
+    header{display:flex;align-items:center;gap:14px;margin:12px 0 34px}.mark{width:46px;height:46px;border-radius:14px;background:#d97745;color:white;display:grid;place-items:center;font-weight:800;font-size:21px}
+    h1{font-size:27px;margin:0}header p{margin:3px 0;color:#786d64;font-size:14px}
+    .panel{background:#fffaf5;border:1px solid #e8d9cc;border-radius:18px;padding:24px;margin:16px 0;box-shadow:0 8px 24px #4b2e1710}
+    h2{font-size:18px;margin:0 0 8px}.muted{color:#766b62;line-height:1.55}
+    .status{display:inline-flex;align-items:center;gap:8px;background:#f3eadf;padding:8px 12px;border-radius:999px;font-size:13px}
+    .dot{width:8px;height:8px;border-radius:50%;background:#c17c44}
+    label{display:block;font-size:13px;font-weight:650;margin:16px 0 6px}
+    input,textarea,select{width:100%;padding:12px;border:1px solid #ddcfc2;border-radius:10px;background:white;font:inherit;color:inherit}
+    textarea{min-height:130px;resize:vertical}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    button{margin-top:18px;padding:12px 18px;border:0;border-radius:10px;background:#bd6036;color:white;font:inherit;font-weight:700}
+    pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#29231f;color:#f8eee5;padding:14px;border-radius:10px;font-size:12px}
+    @media(max-width:540px){.row{grid-template-columns:1fr}body{padding:20px 14px}.panel{padding:18px}}
+  </style>
+</head>
+<body><main class="wrap">
+  <header><div class="mark">B</div><div><h1>BakePrice Social</h1><p>Content Studio · Instagram publishing workspace</p></div></header>
+  <section class="panel">
+    <div class="status"><span class="dot"></span> Ambiente inicial — publicação desativada</div>
+    <h2 style="margin-top:18px">Área de preparação de conteúdos</h2>
+    <p class="muted">Prepara a legenda e os dados da publicação. Nesta versão inicial, o formulário apenas valida o rascunho; não publica nem agenda conteúdo.</p>
+    <form id="draft">
+      <label for="market">Mercado</label><select id="market"><option value="PT">Portugal</option><option value="BR">Brasil</option></select>
+      <div class="row"><div><label for="format">Formato</label><select id="format"><option value="image">Imagem</option><option value="carousel">Carrossel</option></select></div>
+      <div><label for="media">URL pública da imagem</label><input id="media" type="url" placeholder="https://..." required></div></div>
+      <label for="caption">Legenda</label><textarea id="caption" maxlength="2200" placeholder="Escreve a legenda da publicação..." required></textarea>
+      <label for="password">Palavra-passe do painel</label><input id="password" type="password" autocomplete="current-password" required>
+      <button type="submit">Validar rascunho</button>
+    </form>
+    <pre id="result" hidden></pre>
+  </section>
+  <section class="panel"><h2>Próximas etapas</h2><p class="muted">1. Confirmar o identificador Composio associado à conta Instagram.<br>2. Ler os schemas atuais das ferramentas de criação e publicação.<br>3. Implementar aprovação explícita e publicação com registo do resultado.</p></section>
+</main>
+<script>
+document.querySelector("#draft").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const result=document.querySelector("#result");
+  result.hidden=false;result.textContent="A validar…";
+  try{
+    const response=await fetch("/api/drafts/validate",{method:"POST",headers:{"content-type":"application/json","x-dashboard-password":document.querySelector("#password").value},body:JSON.stringify({market:document.querySelector("#market").value,format:document.querySelector("#format").value,mediaUrl:document.querySelector("#media").value,caption:document.querySelector("#caption").value})});
+    const data=await response.json();result.textContent=JSON.stringify(data,null,2);
+  }catch{result.textContent="Não foi possível contactar o servidor."}
+});
+</script></body></html>

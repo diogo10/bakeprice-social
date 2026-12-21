@@ -9,37 +9,39 @@ function getClient(): Composio {
   return client;
 }
 
-/**
- * Returns Instagram tools exposed to the configured Composio user.
- * The COMPOSIO_USER_ID must match the entity/user ID that owns the existing
- * Instagram connected account in Composio. Do not guess this value.
- */
-export async function listInstagramTools() {
+function getUserId(): string {
   const userId = process.env.COMPOSIO_USER_ID;
   if (!userId) throw new Error("COMPOSIO_USER_ID is not configured.");
+  return userId;
+}
 
-  const session = await getClient().create(userId, {
-    toolkits: { enabled: ["instagram"] },
-    manageConnections: { enabled: false },
+/**
+ * Searches the connected Instagram toolkit for the publishing tools and
+ * returns their current schemas. The user ID must match the identity that
+ * owns the existing Instagram connected account in Composio.
+ */
+export async function listInstagramTools() {
+  const session = await getClient().sessions.create(getUserId(), {
+    toolkits: { enable: ["instagram"] },
+    manageConnections: false,
+    sandbox: { enable: false },
   });
 
-  const tools = await session.tools();
-  return tools;
+  return session.search({
+    query: "Find the current Instagram tools and input schemas for creating an image post container, publishing a media container, and creating carousel containers. Exclude deprecated actions.",
+    toolkits: ["instagram"],
+  });
 }
 
 /**
  * Deliberately not wired to a public route yet.
- * Before enabling publishing, inspect the live tool schemas from this
- * connected account and verify the image URL, caption, container ID and
- * account selection fields. Publishing must remain approval-gated.
+ * Publishing stays disabled until the current tool schemas and the Composio
+ * account/user mapping have been verified.
  */
 export async function executeInstagramTool(
   toolSlug: string,
   arguments_: Record<string, unknown>,
 ) {
-  const userId = process.env.COMPOSIO_USER_ID;
-  if (!userId) throw new Error("COMPOSIO_USER_ID is not configured.");
-
   const allowedTools = new Set([
     "INSTAGRAM_POST_IG_USER_MEDIA",
     "INSTAGRAM_PUBLISH_IG_USER_MEDIA",
@@ -49,9 +51,13 @@ export async function executeInstagramTool(
     throw new Error("This Instagram tool is not allow-listed.");
   }
 
-  const session = await getClient().create(userId, {
-    toolkits: { enabled: ["instagram"] },
-    manageConnections: { enabled: false },
+  const session = await getClient().sessions.create(getUserId(), {
+    toolkits: { enable: ["instagram"] },
+    manageConnections: false,
+    sandbox: { enable: false },
+    tools: {
+      instagram: { enable: [...allowedTools] },
+    },
   });
 
   return session.execute(toolSlug, arguments_);

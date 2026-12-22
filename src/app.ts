@@ -7,7 +7,11 @@ export interface InstagramServices {
   getInstagramSessionStatus: () => Promise<unknown>;
   listInstagramTools: () => Promise<unknown>;
   getInstagramReadToolSchemas: () => Promise<unknown>;
+  getInstagramProfile: (arguments_: Record<string, unknown>) => Promise<unknown>;
+  getInstagramRecentMedia: (arguments_: Record<string, unknown>) => Promise<unknown>;
 }
+
+const instagramReadArgumentsSchema = z.record(z.string(), z.unknown()).default({});
 
 export const draftSchema = z.object({
   caption: z.string().min(1).max(2200),
@@ -111,6 +115,42 @@ export function createApp(
           schemas,
           message: "Input schemas only; no Instagram tool was executed.",
         });
+      } catch (error) {
+        res.status(502).json({ ok: false, error: safeErrorMessage(error) });
+      }
+    },
+  );
+
+  app.post(
+    "/api/instagram/profile/read",
+    requireDashboardPassword,
+    async (req, res) => {
+      const parsed = instagramReadArgumentsSchema.safeParse(req.body ?? {});
+      if (!parsed.success) {
+        res.status(400).json({ ok: false, error: "Invalid tool arguments." });
+        return;
+      }
+      try {
+        const profile = await services.getInstagramProfile(parsed.data);
+        res.json({ ok: true, readOnly: true, profile });
+      } catch (error) {
+        res.status(502).json({ ok: false, error: safeErrorMessage(error) });
+      }
+    },
+  );
+
+  app.post(
+    "/api/instagram/media/read",
+    requireDashboardPassword,
+    async (req, res) => {
+      const parsed = instagramReadArgumentsSchema.safeParse(req.body ?? {});
+      if (!parsed.success) {
+        res.status(400).json({ ok: false, error: "Invalid tool arguments." });
+        return;
+      }
+      try {
+        const media = await services.getInstagramRecentMedia(parsed.data);
+        res.json({ ok: true, readOnly: true, media });
       } catch (error) {
         res.status(502).json({ ok: false, error: safeErrorMessage(error) });
       }

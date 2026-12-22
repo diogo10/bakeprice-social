@@ -8,3 +8,9 @@ dist/
 
 # Runtime analytics snapshots (local aggregate history)
 data/
+
+# Local SQLite database and SQLite sidecar files
+data/*.sqlite
+data/*.sqlite-*
+data/*.db
+data/*.db-*

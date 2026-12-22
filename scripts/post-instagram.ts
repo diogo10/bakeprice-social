@@ -122,12 +122,16 @@ async function main() {
   const userField = pickProperty(createSchema, ["ig_user_id", "user_id"]);
   if (!imageField || !captionField) throw new Error("O schema de criação não contém image_url e caption reconhecidos. Nada foi publicado.");
   const createValues: Record<string, unknown> = { [imageField]: imageUrl, [captionField]: caption };
+  const mediaTypeField = pickProperty(createSchema, ["media_type", "mediaType"]);
+  if (mediaTypeField) createValues[mediaTypeField] = "IMAGE";
   if (userField) createValues[userField] = igUserId;
   const createArgs = buildArguments(createSchema, createValues);
 
   const publishIdField = pickProperty(publishSchema, ["creation_id", "creationId", "container_id"]);
   if (!publishIdField) throw new Error("O schema de publicação não contém creation_id/container_id reconhecido. Nada foi publicado.");
   const publishValues: Record<string, unknown> = { [publishIdField]: "__CREATION_ID__" };
+  const publishUserField = pickProperty(publishSchema, ["ig_user_id", "user_id"]);
+  if (publishUserField) publishValues[publishUserField] = igUserId;
   const publishArgsTemplate = buildArguments(publishSchema, publishValues);
 
   const fingerprint = createHash("sha256").update(imageUrl + "\n" + caption).digest("hex");

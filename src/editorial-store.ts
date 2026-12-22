@@ -31,8 +31,7 @@ function mapDraft(row: any): EditorialDraftRecord {
 export function createSqliteEditorialStore(filePath = process.env.BAKEPRICE_DATABASE_PATH ?? "data/bakeprice-editorial.sqlite"): EditorialStore {
   if (filePath !== ":memory:") mkdirSync(dirname(filePath), { recursive: true });
   const db = new DatabaseSync(filePath);
-  db.pragma("journal_mode = WAL");
-  db.pragma("foreign_keys = ON");
+  db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;");
   db.exec(`
     CREATE TABLE IF NOT EXISTS editorial_drafts (
       id TEXT PRIMARY KEY, market TEXT NOT NULL CHECK(market IN ('PT','BR')),
@@ -60,14 +59,18 @@ export function createSqliteEditorialStore(filePath = process.env.BAKEPRICE_DATA
       const insert = db.prepare(`INSERT OR IGNORE INTO editorial_drafts
         (id,market,week,date,channel,format,theme,caption,status,created_at,updated_at)
         VALUES (@id,@market,@week,@date,@channel,@format,@theme,@caption,'draft',@now,@now)`);
-      const transaction = db.transaction((items: typeof drafts) => {
-        for (const draft of items) {
+      db.exec("BEGIN IMMEDIATE");
+      try {
+        for (const draft of drafts) {
           const timestamp = now();
           const result = insert.run({ ...draft, now: timestamp });
-          if (result.changes) event.run(draft.id, "created", null, timestamp);
+          if (Number(result.changes) > 0) event.run(draft.id, "created", null, timestamp);
         }
-      });
-      transaction(drafts);
+        db.exec("COMMIT");
+      } catch (error) {
+        db.exec("ROLLBACK");
+        throw error;
+      }
       return drafts.map((draft) => mapDraft(selectDraft.get(draft.id)));
     },
     listDrafts(filters = {}) {
@@ -83,12 +86,16 @@ export function createSqliteEditorialStore(filePath = process.env.BAKEPRICE_DATA
       const existing = selectDraft.get(id) as DraftRow | undefined;
       if (!existing || existing.status === "approved") return null;
       const timestamp = now();
-      const transaction = db.transaction(() => {
+      db.exec("BEGIN IMMEDIATE");
+      try {
         db.prepare("INSERT INTO editorial_revisions (draft_id,previous_caption,new_caption,created_at) VALUES (?,?,?,?)").run(id, existing.caption, caption, timestamp);
         db.prepare("UPDATE editorial_drafts SET caption=?,status='draft',updated_at=? WHERE id=?").run(caption, timestamp, id);
         event.run(id, "edited", null, timestamp);
-      });
-      transaction();
+        db.exec("COMMIT");
+      } catch (error) {
+        db.exec("ROLLBACK");
+        throw error;
+      }
       return mapDraft(selectDraft.get(id));
     },
     setDecision(id, decision, note) {

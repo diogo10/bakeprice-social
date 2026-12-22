@@ -142,6 +142,53 @@ describe("BakePrice Social API", () => {
     assert.equal(calls.schemas, 1);
   });
 
+  it("protects the Instagram read-tools schema endpoint", async () => {
+    const base = await startServer();
+    const response = await fetch(`${base}/api/instagram/read-tools/schemas`);
+    assert.equal(response.status, 401);
+    assert.equal(calls.schemas, 1, "service must not run before authentication");
+  });
+
+  it("returns a gateway error when Composio schema discovery fails", async () => {
+    const failingServices: InstagramServices = {
+      ...fakeServices,
+      async getInstagramReadToolSchemas() {
+        throw new Error("Composio schema lookup failed");
+      },
+    };
+    const base = await startServer(PASSWORD, failingServices);
+    const response = await authenticatedFetch(
+      `${base}/api/instagram/read-tools/schemas`,
+    );
+    assert.equal(response.status, 502);
+    assert.deepEqual(await response.json(), {
+      ok: false,
+      error: "Composio schema lookup failed",
+    });
+  });
+
+  it("does not return schemas for tools outside the read-only contract", async () => {
+    const safeSchemas = [
+      { toolSlug: "INSTAGRAM_GET_USER_INFO", inputSchema: { type: "object" } },
+      { toolSlug: "INSTAGRAM_GET_IG_USER_MEDIA", inputSchema: { type: "object" } },
+    ];
+    const safeServices: InstagramServices = {
+      ...fakeServices,
+      async getInstagramReadToolSchemas() {
+        return safeSchemas;
+      },
+    };
+    const base = await startServer(PASSWORD, safeServices);
+    const response = await authenticatedFetch(
+      `${base}/api/instagram/read-tools/schemas`,
+    );
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.ok(body.schemas.every((schema: { toolSlug: string }) =>
+      ["INSTAGRAM_GET_USER_INFO", "INSTAGRAM_GET_IG_USER_MEDIA"].includes(schema.toolSlug)
+    ));
+  });
+
   it("validates a valid draft and applies the default image format", async () => {
     const base = await startServer();
     const response = await authenticatedFetch(`${base}/api/drafts/validate`, {

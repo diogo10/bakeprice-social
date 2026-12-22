@@ -5,7 +5,7 @@ import type { Server } from "node:http";
 import { createApp, type InstagramServices } from "../src/app.js";
 
 const PASSWORD = "unit-test-dashboard-secret";
-const calls = { connection: 0, session: 0, tools: 0, schemas: 0, profile: 0, media: 0 };
+const calls = { connection: 0, session: 0, tools: 0, schemas: 0, profile: 0, media: 0, overview: 0 };
 
 const fakeServices: InstagramServices = {
   async getInstagramConnectionDiagnostics() {
@@ -38,6 +38,14 @@ const fakeServices: InstagramServices = {
   async getInstagramRecentMedia(arguments_) {
     calls.media += 1;
     return { data: [{ id: "media_1", caption: "BakePrice" }], ...arguments_ };
+  },
+  async getInstagramOverview() {
+    calls.overview += 1;
+    return {
+      readOnly: true,
+      profile: { username: "bakepriceofficial", followers_count: 1200 },
+      media: { data: [{ id: "media_1", caption: "BakePrice", timestamp: "2026-12-20T10:00:00+0000" }] },
+    };
   },
 };
 
@@ -299,6 +307,37 @@ describe("BakePrice Social API", () => {
     assert.ok(body.schemas.every((schema: { toolSlug: string }) =>
       ["INSTAGRAM_GET_USER_INFO", "INSTAGRAM_GET_IG_USER_MEDIA"].includes(schema.toolSlug)
     ));
+  });
+
+  it("returns an authenticated read-only Instagram overview", async () => {
+    const base = await startServer();
+    const response = await authenticatedFetch(`${base}/api/instagram/overview`);
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.ok, true);
+    assert.equal(body.readOnly, true);
+    assert.equal(body.overview.profile.username, "bakepriceofficial");
+    assert.equal(body.overview.media.data[0].caption, "BakePrice");
+    assert.equal(calls.overview, 1);
+  });
+
+  it("rejects unauthenticated overview requests without calling Composio", async () => {
+    const base = await startServer();
+    const before = calls.overview;
+    const response = await fetch(`${base}/api/instagram/overview`);
+    assert.equal(response.status, 401);
+    assert.equal(calls.overview, before);
+  });
+
+  it("returns a gateway error when the overview read fails", async () => {
+    const failingServices: InstagramServices = {
+      ...fakeServices,
+      async getInstagramOverview() { throw new Error("Overview read failed"); },
+    };
+    const base = await startServer(PASSWORD, failingServices);
+    const response = await authenticatedFetch(`${base}/api/instagram/overview`);
+    assert.equal(response.status, 502);
+    assert.equal((await response.json()).error, "Overview read failed");
   });
 
   it("validates a valid draft and applies the default image format", async () => {

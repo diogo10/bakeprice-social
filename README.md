@@ -162,3 +162,18 @@ Publishing must remain approval-gated: create container, verify readiness, then 
 ## Deployment
 
 Deploy only after local verification. Configure all environment variables in the hosting provider's secret manager. Do not expose the Composio API key to browser code. Use HTTPS, access control, and a strong dashboard password.
+
+
+## Instagram performance comparison and weekly history
+
+Run the live read-only integration test (start `npm run dev` in another terminal first):
+
+```bash
+npm run test:integration:insights
+```
+
+The authenticated `GET /api/instagram/performance-comparison` endpoint compares average interactions by media format and caption theme. Theme classification is keyword-based and the response discloses sample limitations.
+
+Use `POST /api/instagram/snapshots/capture` to capture a weekly aggregate snapshot, and `GET /api/instagram/snapshots` to inspect history and week-over-week changes. Snapshots are stored locally in `data/instagram-weekly-snapshots.json`; this file is runtime data and must not be committed. Only aggregate counts and grouped averages are stored, not captions, media IDs, URLs, or account credentials. A second capture in the same ISO week returns the existing snapshot instead of creating a duplicate. The first snapshot establishes a baseline; week-over-week deltas become available after a second distinct week.
+
+The integration test verifies the live comparison, authenticated capture, duplicate prevention, and history retrieval. It may read Instagram profile/media data but never creates, edits, deletes, or publishes Instagram content. Unit tests cover grouping, missing metrics, ISO week handling, persistence, deduplication, and comparison deltas.

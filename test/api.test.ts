@@ -1,0 +1,187 @@
+import assert from "node:assert/strict";
+import { afterEach, describe, it } from "node:test";
+import type { AddressInfo } from "node:net";
+import type { Server } from "node:http";
+import { createApp, type InstagramServices } from "../src/app.js";
+
+const PASSWORD = "unit-test-dashboard-secret";
+const calls = { connection: 0, session: 0, tools: 0 };
+
+const fakeServices: InstagramServices = {
+  async getInstagramConnectionDiagnostics() {
+    calls.connection += 1;
+    return {
+      connectedAccountId: "ca_test",
+      status: "ACTIVE",
+      toolkit: "instagram",
+    };
+  },
+  async getInstagramSessionStatus() {
+    calls.session += 1;
+    return { connected: true, toolkit: { slug: "instagram", isActive: true } };
+  },
+  async listInstagramTools() {
+    calls.tools += 1;
+    return [{ slug: "INSTAGRAM_GET_PROFILE" }];
+  },
+};
+
+const servers: Server[] = [];
+
+async function startServer(
+  password: string | undefined = PASSWORD,
+  services: InstagramServices = fakeServices,
+) {
+  const server = createApp(services, password).listen(0);
+  servers.push(server);
+  await new Promise<void>((resolve) => server.once("listening", resolve));
+  const address = server.address() as AddressInfo;
+  return `http://127.0.0.1:${address.port}`;
+}
+
+async function authenticatedFetch(url: string, init: RequestInit = {}) {
+  const headers = new Headers(init.headers);
+  headers.set("x-dashboard-password", PASSWORD);
+  return fetch(url, { ...init, headers });
+}
+
+afterEach(async () => {
+  await Promise.all(
+    servers.splice(0).map(
+      (server) =>
+        new Promise<void>((resolve, reject) =>
+          server.close((error) => (error ? reject(error) : resolve())),
+        ),
+    ),
+  );
+});
+
+describe("BakePrice Social API", () => {
+  it("serves a public health check", async () => {
+    const base = await startServer();
+    const response = await fetch(`${base}/api/health`);
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), {
+      ok: true,
+      service: "bakeprice-social",
+      version: "0.1.1",
+    });
+  });
+
+  it("fails closed when the dashboard password is not configured", async () => {
+    const base = await startServer(undefined);
+    const response = await fetch(`${base}/api/instagram/connection`);
+    assert.equal(response.status, 503);
+    assert.match((await response.json()).error, /DASHBOARD_PASSWORD/);
+  });
+
+  it("rejects missing or incorrect dashboard passwords", async () => {
+    const base = await startServer();
+    const missing = await fetch(`${base}/api/instagram/connection`);
+    const incorrect = await fetch(`${base}/api/instagram/connection`, {
+      headers: { "x-dashboard-password": "wrong" },
+    });
+    assert.equal(missing.status, 401);
+    assert.equal(incorrect.status, 401);
+  });
+
+  it("returns read-only connection diagnostics after authentication", async () => {
+    const base = await startServer();
+    const response = await authenticatedFetch(`${base}/api/instagram/connection`);
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), {
+      ok: true,
+      connection: {
+        connectedAccountId: "ca_test",
+        status: "ACTIVE",
+        toolkit: "instagram",
+      },
+    });
+    assert.equal(calls.connection, 1);
+  });
+
+  it("returns the Instagram session status", async () => {
+    const base = await startServer();
+    const response = await authenticatedFetch(`${base}/api/instagram/session`);
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.ok, true);
+    assert.equal(body.session.connected, true);
+    assert.equal(calls.session, 1);
+  });
+
+  it("lists available Instagram tools without executing them", async () => {
+    const base = await startServer();
+    const response = await authenticatedFetch(`${base}/api/instagram/tools`);
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.ok, true);
+    assert.equal(body.tools[0].slug, "INSTAGRAM_GET_PROFILE");
+    assert.equal(calls.tools, 1);
+  });
+
+  it("validates a valid draft and applies the default image format", async () => {
+    const base = await startServer();
+    const response = await authenticatedFetch(`${base}/api/drafts/validate`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        caption: "Calcula os custos antes de definir o preço.",
+        mediaUrl: "https://example.com/bakeprice.jpg",
+        market: "PT",
+      }),
+    });
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.status, "draft_validated");
+    assert.equal(body.draft.format, "image");
+    assert.match(body.message, /No Instagram action was executed/);
+  });
+
+  it("rejects invalid draft fields", async () => {
+    const base = await startServer();
+    const response = await authenticatedFetch(`${base}/api/drafts/validate`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        caption: "",
+        mediaUrl: "not-a-url",
+        market: "ES",
+        format: "reel",
+      }),
+    });
+    assert.equal(response.status, 400);
+    const body = await response.json();
+    assert.equal(body.ok, false);
+    assert.ok(body.errors.fieldErrors.caption);
+    assert.ok(body.errors.fieldErrors.mediaUrl);
+    assert.ok(body.errors.fieldErrors.market);
+    assert.ok(body.errors.fieldErrors.format);
+  });
+
+  it("does not expose an Instagram publishing endpoint", async () => {
+    const base = await startServer();
+    const response = await authenticatedFetch(`${base}/api/instagram/publish`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({}),
+    });
+    assert.equal(response.status, 404);
+  });
+
+  it("converts integration failures into a gateway error", async () => {
+    const failingServices: InstagramServices = {
+      ...fakeServices,
+      async getInstagramConnectionDiagnostics() {
+        throw new Error("Composio unavailable");
+      },
+    };
+    const base = await startServer(PASSWORD, failingServices);
+    const response = await authenticatedFetch(`${base}/api/instagram/connection`);
+    assert.equal(response.status, 502);
+    assert.deepEqual(await response.json(), {
+      ok: false,
+      error: "Composio unavailable",
+    });
+  });
+});

@@ -318,6 +318,8 @@ editorialButton?.addEventListener("click", async () => {
     const body = await response.json();
     if (!response.ok || body.ok !== true || body.readOnly !== true) throw new Error(body.error || "Não foi possível gerar o calendário.");
     const plan = body.plan;
+    generatedEditorialDrafts = plan.drafts;
+    document.querySelector("#save-editorial-drafts").disabled = false;
     const lines = [
       `CALENDÁRIO EDITORIAL — ${market === "BR" ? "BRASIL" : "PORTUGAL"} — ${plan.week}`,
       body.evidence ? `Confiança dos dados: ${body.evidence}` : "",
@@ -339,4 +341,157 @@ editorialButton?.addEventListener("click", async () => {
     editorialButton.disabled = false;
     editorialButton.textContent = "Gerar calendário e rascunhos";
   }
+});
+
+
+// Editorial draft persistence and management (SQLite-backed local workspace).
+let generatedEditorialDrafts = [];
+
+function editorialHeaders() {
+  return {
+    "content-type": "application/json",
+    "x-dashboard-password": document.querySelector("#password")?.value || "",
+  };
+}
+
+function editorialStatus(message, isError = false) {
+  const output = document.querySelector("#editorial-library-status");
+  output.hidden = false;
+  output.textContent = message;
+  output.dataset.state = isError ? "error" : "success";
+}
+
+function currentDraftFilters() {
+  const market = document.querySelector("#drafts-market").value;
+  const week = document.querySelector("#drafts-week").value.trim();
+  return { market, week };
+}
+
+let selectedEditorialDraft = null;
+
+async function refreshEditorialDrafts() {
+  const password = document.querySelector("#password")?.value;
+  if (!password) { editorialStatus("Introduz primeiro a palavra-passe do painel.", true); return; }
+  const { market, week } = currentDraftFilters();
+  const query = new URLSearchParams({ market });
+  if (week) query.set("week", week);
+  const list = document.querySelector("#editorial-drafts-list");
+  list.textContent = "A carregar rascunhos…";
+  try {
+    const response = await fetch(`/api/editorial/drafts?${query}`, {
+      headers: { "x-dashboard-password": password },
+    });
+    const body = await response.json();
+    if (!response.ok || body.ok !== true) throw new Error(body.error || "Falha ao carregar rascunhos.");
+    list.replaceChildren();
+    if (!body.drafts.length) {
+      list.textContent = "Ainda não existem rascunhos guardados para estes filtros.";
+      return;
+    }
+    for (const draft of body.drafts) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "draft-list-item";
+      button.textContent = `${draft.date} · ${draft.channel.toUpperCase()} · ${draft.status.toUpperCase()} · ${draft.theme}`;
+      button.addEventListener("click", () => selectEditorialDraft(draft));
+      list.append(button);
+    }
+    editorialStatus(`${body.drafts.length} rascunho(s) encontrado(s) em SQLite.`);
+  } catch (error) {
+    list.textContent = "";
+    editorialStatus(error instanceof Error ? error.message : "Falha ao carregar biblioteca.", true);
+  }
+}
+
+function selectEditorialDraft(draft) {
+  selectedEditorialDraft = draft;
+  document.querySelector("#editorial-draft-detail").hidden = false;
+  document.querySelector("#selected-draft-title").textContent =
+    `${draft.date} · ${draft.market} · ${draft.theme} · ${draft.status.toUpperCase()}`;
+  document.querySelector("#selected-draft-caption").value = draft.caption;
+  document.querySelector("#selected-draft-caption").disabled = draft.status === "approved";
+  document.querySelector("#save-draft-edit").disabled = draft.status === "approved";
+  document.querySelector("#approve-draft").disabled = draft.status === "approved";
+  document.querySelector("#reject-draft").disabled = draft.status === "approved";
+  document.querySelector("#editorial-draft-history").hidden = true;
+}
+
+document.querySelector("#save-editorial-drafts")?.addEventListener("click", async () => {
+  const password = document.querySelector("#password")?.value;
+  if (!password) { editorialStatus("Introduz primeiro a palavra-passe do painel.", true); return; }
+  if (!generatedEditorialDrafts.length) { editorialStatus("Gera primeiro um calendário.", true); return; }
+  const market = document.querySelector("#editorial-market").value;
+  const week = generatedEditorialDrafts[0].id.split("-").slice(0, 2).join("-");
+  const button = document.querySelector("#save-editorial-drafts");
+  button.disabled = true;
+  try {
+    const response = await fetch("/api/editorial/drafts", {
+      method: "POST",
+      headers: editorialHeaders(),
+      body: JSON.stringify({ market, week, drafts: generatedEditorialDrafts }),
+    });
+    const body = await response.json();
+    if (!response.ok || body.ok !== true) throw new Error(body.error || "Não foi possível guardar os rascunhos.");
+    editorialStatus(`${body.drafts.length} rascunhos guardados/confirmados em SQLite. Nada foi publicado.`);
+    document.querySelector("#drafts-market").value = market;
+    document.querySelector("#drafts-week").value = week;
+    await refreshEditorialDrafts();
+  } catch (error) {
+    editorialStatus(error instanceof Error ? error.message : "Falha ao guardar.", true);
+  } finally { button.disabled = false; }
+});
+
+document.querySelector("#refresh-editorial-drafts")?.addEventListener("click", refreshEditorialDrafts);
+
+document.querySelector("#save-draft-edit")?.addEventListener("click", async () => {
+  if (!selectedEditorialDraft) return;
+  try {
+    const response = await fetch(`/api/editorial/drafts/${encodeURIComponent(selectedEditorialDraft.id)}`, {
+      method: "PUT", headers: editorialHeaders(),
+      body: JSON.stringify({ caption: document.querySelector("#selected-draft-caption").value }),
+    });
+    const body = await response.json();
+    if (!response.ok || body.ok !== true) throw new Error(body.error || "Edição recusada.");
+    selectEditorialDraft(body.draft);
+    editorialStatus("Edição guardada e histórico atualizado.");
+    await refreshEditorialDrafts();
+  } catch (error) { editorialStatus(error instanceof Error ? error.message : "Falha ao editar.", true); }
+});
+
+async function decideEditorialDraft(decision) {
+  if (!selectedEditorialDraft) return;
+  const note = decision === "reject" ? window.prompt("Motivo da rejeição (opcional):") : "";
+  if (decision === "reject" && note === null) return;
+  try {
+    const response = await fetch(`/api/editorial/drafts/${encodeURIComponent(selectedEditorialDraft.id)}/${decision}`, {
+      method: "POST", headers: editorialHeaders(), body: JSON.stringify({ note: note || "" }),
+    });
+    const body = await response.json();
+    if (!response.ok || body.ok !== true) throw new Error(body.error || "Decisão recusada.");
+    selectEditorialDraft(body.draft);
+    editorialStatus(decision === "approve"
+      ? "Aprovado localmente. Continua sem publicação no Instagram."
+      : "Rejeição registada. Podes rever e editar o rascunho.");
+    await refreshEditorialDrafts();
+  } catch (error) { editorialStatus(error instanceof Error ? error.message : "Falha ao registar decisão.", true); }
+}
+
+document.querySelector("#approve-draft")?.addEventListener("click", () => decideEditorialDraft("approve"));
+document.querySelector("#reject-draft")?.addEventListener("click", () => decideEditorialDraft("reject"));
+
+document.querySelector("#show-draft-history")?.addEventListener("click", async () => {
+  if (!selectedEditorialDraft) return;
+  const output = document.querySelector("#editorial-draft-history");
+  output.hidden = false;
+  output.textContent = "A consultar histórico…";
+  try {
+    const response = await fetch(`/api/editorial/drafts/${encodeURIComponent(selectedEditorialDraft.id)}/history`, {
+      headers: { "x-dashboard-password": document.querySelector("#password").value },
+    });
+    const body = await response.json();
+    if (!response.ok || body.ok !== true) throw new Error(body.error || "Falha ao consultar histórico.");
+    output.textContent = body.events.map(event =>
+      `${event.createdAt} · ${event.action.toUpperCase()}${event.note ? " · " + event.note : ""}${event.previousCaption ? "\\nAnterior: " + event.previousCaption : ""}${event.newCaption ? "\\nNovo: " + event.newCaption : ""}`
+    ).join("\\n\\n") || "Sem eventos.";
+  } catch (error) { output.textContent = error instanceof Error ? error.message : "Falha ao consultar histórico."; }
 });

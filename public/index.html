@@ -50,6 +50,32 @@
     </div>
     <button id="generate-editorial" type="button">Gerar calendário e rascunhos</button>
     <pre id="editorial-result" hidden></pre>
+    <button id="save-editorial-drafts" type="button" disabled>Guardar os 5 rascunhos no SQLite</button>
+  </section>
+  <section class="panel">
+    <h2>Biblioteca de rascunhos</h2>
+    <p class="muted">Consulta, edita, aprova ou rejeita rascunhos guardados localmente. A aprovação é apenas editorial e nunca publica no Instagram.</p>
+    <div class="row">
+      <div><label for="drafts-market">Mercado</label><select id="drafts-market"><option value="PT">Portugal</option><option value="BR">Brasil</option></select></div>
+      <div><label for="drafts-week">Semana ISO (opcional)</label><input id="drafts-week" type="text" placeholder="2026-W52"></div>
+    </div>
+    <button id="refresh-editorial-drafts" type="button">Atualizar biblioteca</button>
+    <div id="editorial-drafts-list" aria-live="polite"></div>
+    <div id="editorial-draft-detail" hidden>
+      <h3 id="selected-draft-title"></h3>
+      <label for="selected-draft-caption">Legenda</label>
+      <textarea id="selected-draft-caption" maxlength="2200"></textarea>
+      <div class="row">
+        <button id="save-draft-edit" type="button">Guardar edição</button>
+        <button id="show-draft-history" type="button">Ver histórico</button>
+      </div>
+      <div class="row">
+        <button id="approve-draft" type="button">Aprovar (local)</button>
+        <button id="reject-draft" type="button">Rejeitar</button>
+      </div>
+      <pre id="editorial-draft-history" hidden></pre>
+    </div>
+    <pre id="editorial-library-status" hidden></pre>
   </section>
   <section class="panel">
     <div class="status"><span class="dot"></span> Ambiente inicial — publicação desativada</div>

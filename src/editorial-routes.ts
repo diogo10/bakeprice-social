@@ -24,6 +24,26 @@ const saveSchema = z.object({
 const editSchema = z.object({ caption: z.string().trim().min(1).max(2200) });
 const decisionSchema = z.object({ note: z.string().max(500).optional() });
 
+function isValidIsoWeek(value: string): boolean {
+  const match = /^(\\d{4})-W(\\d{2})$/.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const week = Number(match[2]);
+  if (week < 1 || week > 53) return false;
+  const jan4 = new Date(Date.UTC(year, 0, 4));
+  const monday = new Date(jan4);
+  monday.setUTCDate(jan4.getUTCDate() - ((jan4.getUTCDay() + 6) % 7) + (week - 1) * 7);
+  const thursday = new Date(monday);
+  thursday.setUTCDate(monday.getUTCDate() + 3);
+  const isoYear = thursday.getUTCFullYear();
+  const firstThursday = new Date(Date.UTC(isoYear, 0, 4));
+  firstThursday.setUTCDate(firstThursday.getUTCDate() + (4 - (firstThursday.getUTCDay() || 7)));
+  const weekOneMonday = new Date(firstThursday);
+  weekOneMonday.setUTCDate(firstThursday.getUTCDate() - 3);
+  const actualWeek = Math.floor((monday.getTime() - weekOneMonday.getTime()) / (7 * 86400000)) + 1;
+  return isoYear === year && actualWeek === week;
+}
+
 export function createEditorialRouter(services: EditorialServices, dashboardPassword: string | undefined, store: EditorialStore) {
   const router = express.Router();
   router.use("/api/editorial", (req, res, next) => {
@@ -34,7 +54,7 @@ export function createEditorialRouter(services: EditorialServices, dashboardPass
 
   router.get("/api/editorial/plan", async (req, res) => {
     const parsed = querySchema.safeParse(req.query);
-    if (!parsed.success) { res.status(400).json({ ok:false, error:"Market must be PT or BR and week must use YYYY-Www." }); return; }
+    if (!parsed.success || (parsed.data.week && !isValidIsoWeek(parsed.data.week))) { res.status(400).json({ ok:false, error:"Market must be PT or BR and week must be a valid ISO week (YYYY-Www)." }); return; }
     try {
       const overview = await services.getInstagramOverview({}, {}) as { profile?: unknown; media?: { data?: unknown } };
       if (!overview?.profile || !Array.isArray(overview.media?.data)) { res.status(502).json({ ok:false, error:"Instagram overview did not contain a profile and media collection." }); return; }
@@ -56,7 +76,7 @@ export function createEditorialRouter(services: EditorialServices, dashboardPass
   router.post("/api/editorial/drafts", (req, res) => {
     const parsed = saveSchema.safeParse(req.body);
     if (!parsed.success) { res.status(400).json({ok:false,error:"Invalid drafts payload.",details:parsed.error.flatten()}); return; }
-    if (parsed.data.drafts.some((draft) => !draft.id.startsWith(parsed.data.week))) { res.status(400).json({ok:false,error:"Every draft ID must belong to the requested ISO week."}); return; }
+    if (!isValidIsoWeek(parsed.data.week)) { res.status(400).json({ok:false,error:"Week must be a valid ISO week."}); return; }\n    if (parsed.data.drafts.some((draft) => !draft.id.startsWith(parsed.data.week))) { res.status(400).json({ok:false,error:"Every draft ID must belong to the requested ISO week."}); return; }
     const drafts = store.saveDrafts(parsed.data.drafts.map((draft) => ({...draft, market:parsed.data.market, week:parsed.data.week})));
     res.status(201).json({ok:true,drafts,publicationEnabled:false});
   });

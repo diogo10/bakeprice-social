@@ -94,7 +94,7 @@ export async function listInstagramTools() {
 
   const result = await session.search({
     query:
-      "Find current Instagram tools and input schemas for creating image posts, publishing media containers, and creating carousel containers. Exclude deprecated actions.",
+      "Find current read-only Instagram tools for getting the authenticated account profile, listing recent media posts, and retrieving account or media insights. Exclude deprecated actions and do not execute any tools.",
     toolkits: ["instagram"],
   });
 

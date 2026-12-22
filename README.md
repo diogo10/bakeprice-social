@@ -47,6 +47,16 @@ npm test
 
 The tests use Node's built-in test runner and mock the Composio service, so they do not publish to Instagram or require live credentials.
 
+Run the live, read-only Composio integration checks:
+
+```bash
+npm run test:integration
+```
+
+This command requires the local `.env` values `COMPOSIO_API_KEY`, `COMPOSIO_USER_ID`, and `COMPOSIO_CONNECTED_ACCOUNT_ID`. It checks that the connected account exists and is active, that the Composio session can see the Instagram connection, that the session account matches the configured account when the SDK returns its ID, and that Instagram tools can be discovered.
+
+The integration check makes read-only Comapio API requests (account lookup, session/toolkit inspection, and tool discovery). It does not execute Instagram tools, create media containers, or publish posts. A failed check exits with code 1.
+
 Run in development:
 
 ```bash

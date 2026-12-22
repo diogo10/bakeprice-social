@@ -45,9 +45,17 @@ export function buildInstagramContentRecommendations(
 ) {
   const copy = marketCopy(market);
   const measuredTopPosts = analytics.topPosts.filter((post) => post.interactions !== null);
-  const bestPost = measuredTopPosts[0] ?? null;
+  const bestPost = measuredTopPosts.reduce<typeof measuredTopPosts[number] | null>(
+    (best, post) => !best || (post.interactions ?? -1) > (best.interactions ?? -1) ? post : best,
+    null,
+  );
   const bestType = Object.entries(analytics.mediaTypeCounts).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
-  const theme = detectTheme(analytics.topPosts.map((post) => post.caption).filter(Boolean));
+  // Prefer the theme of the strongest measured post. If its caption has no
+  // recognizable theme, fall back to the wider recent sample.
+  const bestPostTheme = bestPost?.caption ? detectTheme([bestPost.caption]) : null;
+  const theme = bestPostTheme?.score
+    ? bestPostTheme
+    : detectTheme(analytics.topPosts.map((post) => post.caption).filter(Boolean));
   const evidence = analytics.measuredPostCount >= 5 ? "moderate" : analytics.measuredPostCount > 0 ? "limited" : "insufficient";
   const evidenceText = evidence === "moderate"
     ? "Baseada em várias publicações recentes com métricas disponíveis."
@@ -64,7 +72,7 @@ export function buildInstagramContentRecommendations(
       hook: market === "BR" ? "Você sabe quanto realmente sobra em cada venda?" : "Sabes quanto te sobra realmente em cada venda?",
       concept: theme.score > 0 ? theme.idea : "Explica, com um exemplo simples, como calcular o custo, o preço e a margem de um produto de pastelaria.",
       rationale: bestPost
-        ? `Aproveita o tema identificado nas legendas das publicações com melhor desempenho; a publicação mais forte da amostra teve ${bestPost.interactions} interações.`
+        ? `Aproveita o tema da publicação com mais interações na amostra; a publicação mais forte da amostra teve ${bestPost.interactions} interações.`
         : "Começa por um tema central do BakePrice e mede a resposta da audiência.",
       cta: copy.cta,
     },

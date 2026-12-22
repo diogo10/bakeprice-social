@@ -27,6 +27,30 @@ describe("buildInstagramContentRecommendations", () => {
     assert.ok(result.limitations.length >= 3);
   });
 
+  it("prioritizes the theme of the post with the most measured interactions", () => {
+    const result = buildInstagramContentRecommendations({
+      ...sample,
+      topPosts: [
+        { id: "lower", caption: "Custos dos ingredientes e fichas técnicas", mediaType: "IMAGE", interactions: 30 },
+        { id: "winner", caption: "Como definir o preço de venda e a precificação", mediaType: "VIDEO", interactions: 180 },
+      ],
+    }, "PT");
+    assert.equal(result.sample.topPostInteractions, 180);
+    assert.match(result.recommendations[0].angle, /precificação/);
+    assert.match(result.recommendations[0].rationale, /mais interações/);
+  });
+
+  it("uses the wider caption sample when the strongest post has no recognizable theme", () => {
+    const result = buildInstagramContentRecommendations({
+      ...sample,
+      topPosts: [
+        { id: "winner", caption: "Novidades da semana", mediaType: "IMAGE", interactions: 180 },
+        { id: "context", caption: "Como calcular a precificação e o preço de venda", mediaType: "IMAGE", interactions: 20 },
+      ],
+    }, "PT");
+    assert.match(result.recommendations[0].angle, /precificação/);
+  });
+
   it("localizes calls to action for Brazil", () => {
     const result = buildInstagramContentRecommendations(sample, "BR");
     assert.equal(result.market, "BR");

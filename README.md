@@ -73,6 +73,16 @@ This command requires the local `.env` values `COMPOSIO_API_KEY`, `COMPOSIO_USER
 
 The integration check makes read-only Comapio API requests (account lookup, session/toolkit inspection, and tool discovery). It does not execute Instagram tools, create media containers, or publish posts. A failed check exits with code 1.
 
+Run the live Instagram analytics integration test (start `npm run dev` in another terminal first):
+
+```bash
+npm run test:integration:analytics
+```
+
+This calls the protected `GET /api/instagram/analytics` endpoint. It derives totals, per-post averages, estimated engagement rate, media-type counts and top posts from the recent media returned by Instagram. It prints aggregate pass/fail information, not profile or post contents. It does not publish, edit, or delete content. The engagement rate is an estimate based on available likes/comments and the current follower count; it is not Instagram Insights and is limited to the recent media returned by the API.
+
+The dashboard's **Gerar análise de desempenho** action displays the same read-only analytics.
+
 Run the authenticated dashboard overview integration test (start `npm run dev` in another terminal first):
 
 ```bash

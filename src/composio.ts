@@ -171,3 +171,37 @@ export async function getInstagramReadToolSchemas() {
       inputSchema: schema.inputSchema ?? null,
     }));
 }
+
+
+/**
+ * Executes only the two explicitly approved read-only Instagram tools.
+ * Publishing, messaging, commenting, and mutation tools are never accepted.
+ */
+export async function executeInstagramReadTool(
+  toolSlug: string,
+  arguments_: Record<string, unknown> = {},
+) {
+  const allowedReadTools = new Set([
+    "INSTAGRAM_GET_USER_INFO",
+    "INSTAGRAM_GET_IG_USER_MEDIA",
+  ]);
+
+  if (!allowedReadTools.has(toolSlug)) {
+    throw new Error("This Instagram read tool is not allow-listed.");
+  }
+
+  const session = await getClient().sessions.create(
+    getUserId(),
+    getSessionConfig(),
+  );
+
+  return session.execute(toolSlug, arguments_);
+}
+
+export async function getInstagramProfile(arguments_: Record<string, unknown> = {}) {
+  return executeInstagramReadTool("INSTAGRAM_GET_USER_INFO", arguments_);
+}
+
+export async function getInstagramRecentMedia(arguments_: Record<string, unknown> = {}) {
+  return executeInstagramReadTool("INSTAGRAM_GET_IG_USER_MEDIA", arguments_);
+}

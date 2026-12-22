@@ -14,6 +14,7 @@ describe("buildInstagramAnalytics", () => {
     assert.equal(result.readOnly, true);
     assert.equal(result.postCount, 2);
     assert.equal(result.measuredPostCount, 2);
+    assert.equal(result.metricsCoveragePercent, 100);
     assert.deepEqual(result.totals, { likes: 150, comments: 15, interactions: 165 });
     assert.equal(result.averages.interactionsPerMeasuredPost, 82.5);
     assert.equal(result.engagementRatePerPost, 8.25);
@@ -38,6 +39,7 @@ describe("buildInstagramAnalytics", () => {
     );
     assert.equal(result.postCount, 2);
     assert.equal(result.measuredPostCount, 1);
+    assert.equal(result.metricsCoveragePercent, 50);
     assert.equal(result.averages.interactionsPerMeasuredPost, 10);
     assert.equal(result.topPosts.length, 1);
   });
@@ -53,6 +55,7 @@ describe("buildInstagramAnalytics", () => {
   it("handles empty or malformed inputs safely", () => {
     const result = buildInstagramAnalytics(null, { data: [] });
     assert.equal(result.postCount, 0);
+    assert.equal(result.metricsCoveragePercent, null);
     assert.deepEqual(result.totals, { likes: 0, comments: 0, interactions: 0 });
     assert.deepEqual(result.topPosts, []);
     assert.deepEqual(result.mediaTypeCounts, {});

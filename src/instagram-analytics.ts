@@ -66,6 +66,7 @@ export function buildInstagramAnalytics(profileValue: unknown, mediaValue: unkno
     source: "recent_media" as const,
     postCount: rows.length,
     measuredPostCount: measured.length,
+    metricsCoveragePercent: rows.length ? (measured.length / rows.length) * 100 : null,
     followers: followers ?? null,
     totals: {
       likes: totalLikes,

@@ -1,9 +1,8 @@
 import "dotenv/config";
-import { createHash } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { createInterface } from "node:readline/promises";
 import { stdin as input, stdout as output } from "node:process";
 import { Composio } from "@composio/core";
+import { createSqliteEditorialStore } from "../src/editorial-store.js";
 
 const required = (name: string) => {
   const value = process.env[name]?.trim();
@@ -15,8 +14,11 @@ const apiKey = required("COMPOSIO_API_KEY");
 const userId = required("COMPOSIO_USER_ID");
 const connectedAccountId = required("COMPOSIO_CONNECTED_ACCOUNT_ID");
 const expectedUsername = (process.env.BAKEPRICE_INSTAGRAM_USERNAME || "bakepriceofficial").replace(/^@/, "").toLowerCase();
-const imageUrl = required("BAKEPRICE_INSTAGRAM_IMAGE_URL");
-const caption = [
+const campaignId = "bakeprice-comeback-pt-2026-12";
+const imagePath = "data/instagram/comeback/bakeprice-comeback-instagram.jpg";
+const imageUrl = "https://raw.githubusercontent.com/diogo10/bakeprice-social/main/data/instagram/comeback/bakeprice-comeback-instagram.jpg";
+const editorialStore = createSqliteEditorialStore(process.env.BAKEPRICE_DATABASE_PATH ?? "data/bakeprice-editorial.sqlite");
+let caption = [
   "O BakePrice está de volta. E os teus lucros também. 💗",
   "",
   "Saber quanto custa produzir é o primeiro passo para definir preços com confiança.",
@@ -82,6 +84,14 @@ function pickProperty(schema: ToolSchema, candidates: string[]): string | undefi
 }
 async function main() {
   assertHttpsUrl(imageUrl);
+  const campaign = editorialStore.saveCampaign({
+    id: campaignId, market: "PT", channel: "feed", format: "single_image",
+    caption, imagePath, imageUrl,
+  });
+  caption = campaign.caption;
+  if (campaign.status === "published") {
+    throw new Error("Esta campanha já está marcada como publicada na base de dados SQLite. Não será repetida.");
+  }
   const composio = new Composio({ apiKey, allowTracking: false });
   const account = await composio.connectedAccounts.get(connectedAccountId) as unknown as Record<string, unknown>;
   const toolkit = account.toolkit as Record<string, unknown> | undefined;
@@ -134,13 +144,6 @@ async function main() {
   if (publishUserField) publishValues[publishUserField] = igUserId;
   const publishArgsTemplate = buildArguments(publishSchema, publishValues);
 
-  const fingerprint = createHash("sha256").update(imageUrl + "\n" + caption).digest("hex");
-  const statePath = "data/instagram-published.json";
-  if (existsSync(statePath)) {
-    const state = JSON.parse(readFileSync(statePath, "utf8")) as { fingerprints?: string[] };
-    if (state.fingerprints?.includes(fingerprint)) throw new Error("Este conteúdo já foi publicado por este comando. Bloqueio de duplicado ativo.");
-  }
-
   console.log("\nConta confirmada: @" + username);
   console.log("Imagem: " + imageUrl);
   console.log("\nLegenda:");
@@ -161,17 +164,14 @@ async function main() {
   const published = await session.execute("INSTAGRAM_PUBLISH_IG_USER_MEDIA", publishArgs) as unknown;
   const publishedRecord = published as Record<string, unknown>;
   const mediaId = findId(published);
-  mkdirSync("data", { recursive: true });
-  const state = existsSync(statePath) ? JSON.parse(readFileSync(statePath, "utf8")) as { fingerprints?: string[]; posts?: unknown[] } : {};
-  writeFileSync(statePath, JSON.stringify({
-    fingerprints: [...(state.fingerprints ?? []), fingerprint],
-    posts: [...(state.posts ?? []), { mediaId: mediaId ?? null, publishedAt: new Date().toISOString(), username, permalink: publishedRecord.permalink ?? null }],
-  }, null, 2) + "\n", { mode: 0o600 });
+  editorialStore.markCampaignPublished(campaignId, mediaId ?? null, typeof publishedRecord.permalink === "string" ? publishedRecord.permalink : null);
+  editorialStore.close();
   console.log("\nPublicação concluída.");
   console.log("ID: " + (mediaId ?? "não devolvido"));
   if (publishedRecord.permalink) console.log("URL: " + String(publishedRecord.permalink));
 }
 main().catch((error) => {
+  editorialStore.close();
   console.error("\n[ERRO] " + (error instanceof Error ? error.message : "Falha inesperada."));
   process.exitCode = 1;
 });

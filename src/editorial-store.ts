@@ -9,6 +9,12 @@ export type EditorialDraftRecord = {
   status: DraftStatus; approved: boolean; publicationEnabled: false;
   createdAt: string; updatedAt: string;
 };
+export type InstagramCampaign = {
+  id: string; market: "PT" | "BR"; channel: "feed" | "stories"; format: string;
+  caption: string; imagePath: string; imageUrl: string;
+  status: "draft" | "published"; mediaId: string | null; permalink: string | null;
+  publishedAt: string | null; createdAt: string; updatedAt: string;
+};
 export type EditorialEvent = {
   id: number; draftId: string; action: "created" | "edited" | "approved" | "rejected";
   note: string | null; createdAt: string; previousCaption?: string | null;
@@ -21,6 +27,9 @@ export interface EditorialStore {
   editDraft(id: string, caption: string): EditorialDraftRecord | null;
   setDecision(id: string, decision: "approved" | "rejected", note?: string): EditorialDraftRecord | null;
   history(id: string): EditorialEvent[];
+  saveCampaign(campaign: Pick<InstagramCampaign, "id" | "market" | "channel" | "format" | "caption" | "imagePath" | "imageUrl">): InstagramCampaign;
+  getCampaign(id: string): InstagramCampaign | null;
+  markCampaignPublished(id: string, mediaId: string | null, permalink: string | null): InstagramCampaign;
   close(): void;
 }
 type DraftRow = Omit<EditorialDraftRecord, "approved" | "publicationEnabled">;
@@ -50,8 +59,14 @@ export function createSqliteEditorialStore(filePath = process.env.BAKEPRICE_DATA
       action TEXT NOT NULL CHECK(action IN ('created','edited','approved','rejected')),
       note TEXT, created_at TEXT NOT NULL
     );
-  `);
-  const selectDraft = db.prepare("SELECT id, market, week, date, channel, format, theme, caption, status, created_at AS createdAt, updated_at AS updatedAt FROM editorial_drafts WHERE id = ?");
+    CREATE TABLE IF NOT EXISTS instagram_campaigns (
+      id TEXT PRIMARY KEY, market TEXT NOT NULL CHECK(market IN ('PT','BR')),
+      channel TEXT NOT NULL CHECK(channel IN ('feed','stories')), format TEXT NOT NULL,
+      caption TEXT NOT NULL, image_path TEXT NOT NULL, image_url TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','published')),
+      media_id TEXT, permalink TEXT, published_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    );
+   = db.prepare("SELECT id, market, week, date, channel, format, theme, caption, status, created_at AS createdAt, updated_at AS updatedAt FROM editorial_drafts WHERE id = ?");
   const event = db.prepare("INSERT INTO editorial_events (draft_id, action, note, created_at) VALUES (?, ?, ?, ?)");
   const now = () => new Date().toISOString();
   return {
@@ -106,6 +121,33 @@ export function createSqliteEditorialStore(filePath = process.env.BAKEPRICE_DATA
       db.prepare("UPDATE editorial_drafts SET status=?,updated_at=? WHERE id=?").run(decision, timestamp, id);
       event.run(id, decision, note?.slice(0, 500) ?? null, timestamp);
       return mapDraft(selectDraft.get(id));
+    },
+    saveCampaign(campaign) {
+      const timestamp = now();
+      db.prepare(`INSERT INTO instagram_campaigns
+        (id,market,channel,format,caption,image_path,image_url,status,created_at,updated_at)
+        VALUES (@id,@market,@channel,@format,@caption,@imagePath,@imageUrl,'draft',@now,@now)
+        ON CONFLICT(id) DO NOTHING`).run({ ...campaign, now: timestamp });
+      const row = db.prepare(`SELECT id,market,channel,format,caption,image_path AS imagePath,image_url AS imageUrl,
+        status,media_id AS mediaId,permalink,published_at AS publishedAt,created_at AS createdAt,updated_at AS updatedAt
+        FROM instagram_campaigns WHERE id=?`).get(campaign.id) as InstagramCampaign | undefined;
+      if (!row) throw new Error("Campaign could not be persisted.");
+      return row;
+    },
+    getCampaign(id) {
+      return (db.prepare(`SELECT id,market,channel,format,caption,image_path AS imagePath,image_url AS imageUrl,
+        status,media_id AS mediaId,permalink,published_at AS publishedAt,created_at AS createdAt,updated_at AS updatedAt
+        FROM instagram_campaigns WHERE id=?`).get(id) as InstagramCampaign | undefined) ?? null;
+    },
+    markCampaignPublished(id, mediaId, permalink) {
+      const timestamp = now();
+      db.prepare(`UPDATE instagram_campaigns SET status='published',media_id=?,permalink=?,published_at=?,updated_at=?
+        WHERE id=? AND status='draft'`).run(mediaId, permalink, timestamp, timestamp, id);
+      const row = db.prepare(`SELECT id,market,channel,format,caption,image_path AS imagePath,image_url AS imageUrl,
+        status,media_id AS mediaId,permalink,published_at AS publishedAt,created_at AS createdAt,updated_at AS updatedAt
+        FROM instagram_campaigns WHERE id=?`).get(id) as InstagramCampaign | undefined;
+      if (!row) throw new Error("Campaign not found.");
+      return row;
     },
     history(id) {
       const events = db.prepare("SELECT id,draft_id AS draftId,action,note,created_at AS createdAt FROM editorial_events WHERE draft_id=? ORDER BY id").all(id) as EditorialEvent[];

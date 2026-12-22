@@ -168,3 +168,60 @@ analyticsButton?.addEventListener("click", async () => {
     analyticsButton.textContent = "Gerar análise de desempenho";
   }
 });
+
+
+const recommendationsButton = document.querySelector("#load-recommendations");
+
+recommendationsButton?.addEventListener("click", async () => {
+  const output = document.querySelector("#recommendations-result");
+  const password = document.querySelector("#password")?.value;
+  const market = document.querySelector("#recommendation-market")?.value || "PT";
+  output.hidden = false;
+  if (!password) {
+    output.textContent = "Introduz primeiro a palavra-passe do painel no formulário abaixo.";
+    return;
+  }
+
+  recommendationsButton.disabled = true;
+  recommendationsButton.textContent = "A criar recomendações…";
+  output.textContent = "A analisar os dados recentes e a preparar ideias…";
+
+  try {
+    const response = await fetch(`/api/instagram/recommendations?market=${encodeURIComponent(market)}`, {
+      headers: { "x-dashboard-password": password },
+    });
+    const body = await response.json();
+    if (!response.ok || body.ok !== true || body.readOnly !== true) {
+      throw new Error(body.error || `Pedido falhou (HTTP ${response.status}).`);
+    }
+
+    const result = body.recommendations;
+    const lines = [
+      `RECOMENDAÇÕES DE CONTEÚDO — ${result.market === "BR" ? "BRASIL" : "PORTUGAL"}`,
+      "",
+      `Confiança da amostra: ${result.evidence}`,
+      result.evidenceText,
+      `Publicações analisadas: ${result.sample.postCount} · Com métricas: ${result.sample.measuredPostCount}`,
+      "",
+      ...result.recommendations.flatMap((idea, index) => [
+        `${index + 1}. [${idea.priority.toUpperCase()}] ${idea.angle} — ${idea.format}`,
+        `Gancho: ${idea.hook}`,
+        `Ideia: ${idea.concept}`,
+        `Porquê: ${idea.rationale}`,
+        `CTA: ${idea.cta}`,
+        "",
+      ]),
+      "PLANO DE TESTE",
+      ...result.testingPlan.map((item) => `• ${item}`),
+      "",
+      "LIMITAÇÕES",
+      ...result.limitations.map((item) => `• ${item}`),
+    ];
+    output.textContent = lines.join("\n");
+  } catch (error) {
+    output.textContent = error instanceof Error ? error.message : "Não foi possível gerar recomendações.";
+  } finally {
+    recommendationsButton.disabled = false;
+    recommendationsButton.textContent = "Gerar recomendações de conteúdo";
+  }
+});

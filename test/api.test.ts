@@ -5,7 +5,7 @@ import type { Server } from "node:http";
 import { createApp, type InstagramServices } from "../src/app.js";
 
 const PASSWORD = "unit-test-dashboard-secret";
-const calls = { connection: 0, session: 0, tools: 0 };
+const calls = { connection: 0, session: 0, tools: 0, schemas: 0 };
 
 const fakeServices: InstagramServices = {
   async getInstagramConnectionDiagnostics() {
@@ -23,6 +23,13 @@ const fakeServices: InstagramServices = {
   async listInstagramTools() {
     calls.tools += 1;
     return [{ slug: "INSTAGRAM_GET_PROFILE" }];
+  },
+  async getInstagramReadToolSchemas() {
+    calls.schemas += 1;
+    return [
+      { toolSlug: "INSTAGRAM_GET_USER_INFO", inputSchema: { type: "object" } },
+      { toolSlug: "INSTAGRAM_GET_IG_USER_MEDIA", inputSchema: { type: "object" } },
+    ];
   },
 };
 
@@ -118,6 +125,21 @@ describe("BakePrice Social API", () => {
     assert.equal(body.ok, true);
     assert.equal(body.tools[0].slug, "INSTAGRAM_GET_PROFILE");
     assert.equal(calls.tools, 1);
+  });
+
+  it("returns read-only Instagram input schemas without executing tools", async () => {
+    const base = await startServer();
+    const response = await authenticatedFetch(
+      `${base}/api/instagram/read-tools/schemas`,
+    );
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.ok, true);
+    assert.equal(body.readOnly, true);
+    assert.equal(body.schemas.length, 2);
+    assert.equal(body.schemas[0].toolSlug, "INSTAGRAM_GET_USER_INFO");
+    assert.match(body.message, /no Instagram tool was executed/i);
+    assert.equal(calls.schemas, 1);
   });
 
   it("validates a valid draft and applies the default image format", async () => {

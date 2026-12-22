@@ -89,6 +89,6 @@ describe("editorial planning API", () => {
     });
     const body = await response.json() as any;
     assert.equal(body.plan.market, "PT");
-    assert.match(body.plan.week, /^\\d{4}-W\\d{2}$/);
+    assert.match(body.plan.week, /^\d{4}-W\d{2}$/);
   });
 });

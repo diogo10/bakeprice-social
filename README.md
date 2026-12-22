@@ -10,9 +10,9 @@ Version 0.1.1 is an integration scaffold:
 - Draft validation endpoint.
 - Composio TypeScript SDK integration.
 - Read-only Instagram connection and session diagnostics.
-- Instagram publishing is intentionally **not enabled through the HTTP API**.
+- Instagram publishing is available only through the explicit-confirmation CLI command; it is **not enabled through the HTTP API**.
 
-No Instagram content is published by this version.
+The comeback campaign is seeded into `data/bakeprice-editorial.sqlite` on server startup. The database is the source of truth for campaign metadata and publication state; the approved JPEG remains versioned under `data/instagram/comeback/`.
 
 ## Requirements
 
@@ -36,6 +36,7 @@ Set the values in `.env` locally:
 - `COMPOSIO_AUTH_CONFIG_ID`: optional `ac_...` ID. Set only after verifying Tool Router compatibility.
 - `DASHBOARD_PASSWORD`: a long, unique password for the private dashboard.
 - `PORT`: optional, defaults to 3000.
+- `BAKEPRICE_DATABASE_PATH`: optional SQLite path; defaults to `data/bakeprice-editorial.sqlite`.
 
 Never commit `.env` or paste secrets into chat, issues, or source files.
 
@@ -108,6 +109,16 @@ npm run test:integration:overview
 This calls the protected `GET /api/instagram/overview` endpoint using `DASHBOARD_PASSWORD` from the local `.env`. The endpoint reads the profile, derives the Instagram user ID from that profile response, then reads recent media. The test verifies the read-only response shape and media collection without printing account or post contents. It does not publish, edit, or delete content.
 
 The dashboard now includes an **Instagram — visão geral** panel. Enter the dashboard password in the password field and select **Atualizar dados do Instagram** to load the profile and recent media. Fields such as follower counts, captions, timestamps, media type, likes, and comments are displayed when the connected Instagram tools return them; unavailable fields remain omitted or shown as unavailable. Insights are not separately queried in this version.
+
+### Publish the approved comeback campaign
+
+The publisher reads the campaign caption, creative URL and publication status from SQLite. The creative URL is derived from the versioned JPEG at `data/instagram/comeback/bakeprice-comeback-instagram.jpg`; no `BAKEPRICE_INSTAGRAM_IMAGE_URL` variable is needed.
+
+```bash
+npm run post:instagram
+```
+
+The command verifies the active Composio Instagram account and current tool schemas, displays the exact campaign, and requires the literal confirmation `PUBLICAR`. After a successful publish it records the status, Instagram media ID, permalink and timestamp in SQLite. A campaign already marked as published is blocked from being sent again. This is a live write operation; run it only when the campaign is approved and ready.
 
 Run in development:
 

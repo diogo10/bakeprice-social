@@ -182,6 +182,53 @@ describe("BakePrice Social API", () => {
     assert.equal(calls.media, 1);
   });
 
+  it("rejects non-object arguments for Instagram profile and media reads", async () => {
+    const base = await startServer();
+    const profileBefore = calls.profile;
+    const mediaBefore = calls.media;
+    const profile = await authenticatedFetch(`${base}/api/instagram/profile/read`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ arguments: "not-an-object" }),
+    });
+    const media = await authenticatedFetch(`${base}/api/instagram/media/read`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ arguments: ["not", "an", "object"] }),
+    });
+    assert.equal(profile.status, 400);
+    assert.equal(media.status, 400);
+    assert.equal(calls.profile, profileBefore);
+    assert.equal(calls.media, mediaBefore);
+  });
+
+  it("returns gateway errors when live profile or media reads fail", async () => {
+    const failingServices: InstagramServices = {
+      ...fakeServices,
+      async getInstagramProfile() {
+        throw new Error("Profile read failed");
+      },
+      async getInstagramRecentMedia() {
+        throw new Error("Media read failed");
+      },
+    };
+    const base = await startServer(PASSWORD, failingServices);
+    const profile = await authenticatedFetch(`${base}/api/instagram/profile/read`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ arguments: {} }),
+    });
+    const media = await authenticatedFetch(`${base}/api/instagram/media/read`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ arguments: {} }),
+    });
+    assert.equal(profile.status, 502);
+    assert.equal((await profile.json()).error, "Profile read failed");
+    assert.equal(media.status, 502);
+    assert.equal((await media.json()).error, "Media read failed");
+  });
+
   it("rejects unauthenticated Instagram profile and media reads", async () => {
     const base = await startServer();
     const profileCallsBefore = calls.profile;

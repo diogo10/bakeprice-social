@@ -155,7 +155,7 @@ describe("BakePrice Social API", () => {
     const response = await authenticatedFetch(`${base}/api/instagram/profile/read`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ fields: "username,followers_count" }),
+      body: JSON.stringify({ arguments: { fields: "username,followers_count" } }),
     });
     assert.equal(response.status, 200);
     const body = await response.json();
@@ -171,7 +171,7 @@ describe("BakePrice Social API", () => {
     const response = await authenticatedFetch(`${base}/api/instagram/media/read`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ limit: 10 }),
+      body: JSON.stringify({ arguments: { limit: 10 } }),
     });
     assert.equal(response.status, 200);
     const body = await response.json();

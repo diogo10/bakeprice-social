@@ -26,11 +26,11 @@ export type EditorialSlot = {
 };
 
 const schedule = [
+  { offset: 0, day: "Segunda-feira", channel: "stories" as const, objective: "Recolher dúvidas da audiência" },
   { offset: 1, day: "Terça-feira", channel: "feed" as const, objective: "Educar e gerar guardados" },
   { offset: 3, day: "Quinta-feira", channel: "feed" as const, objective: "Demonstrar o produto" },
-  { offset: 5, day: "Sábado", channel: "feed" as const, objective: "Criar conversa e comunidade" },
-  { offset: 0, day: "Segunda-feira", channel: "stories" as const, objective: "Recolher dúvidas da audiência" },
   { offset: 4, day: "Sexta-feira", channel: "stories" as const, objective: "Reforçar a publicação da semana" },
+  { offset: 5, day: "Sábado", channel: "feed" as const, objective: "Criar conversa e comunidade" },
 ];
 
 function mondayOfIsoWeek(week: string): Date {

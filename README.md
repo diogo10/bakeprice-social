@@ -39,6 +39,14 @@ Set the values in `.env` locally:
 
 Never commit `.env` or paste secrets into chat, issues, or source files.
 
+Run the unit tests:
+
+```bash
+npm test
+```
+
+The tests use Node's built-in test runner and mock the Composio service, so they do not publish to Instagram or require live credentials.
+
 Run in development:
 
 ```bash

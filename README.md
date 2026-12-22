@@ -83,6 +83,14 @@ This calls the protected `GET /api/instagram/analytics` endpoint. It derives tot
 
 The dashboard's **Gerar análise de desempenho** action displays the same read-only analytics.
 
+Generate market-specific, data-informed content ideas from recent Instagram analytics (start `npm run dev` in another terminal first):
+
+```bash
+npm run test:integration:recommendations
+```
+
+This calls the protected `GET /api/instagram/recommendations?market=PT` endpoint. Set `BAKEPRICE_CONTENT_MARKET=BR` in the local `.env` to test Brazilian Portuguese. The endpoint reads the authenticated profile and recent media, calculates the same recent-media analytics, and returns four practical ideas with hooks, formats, rationale, calls to action, a testing plan, and disclosed limitations. Recommendations are heuristic, not predictions; they do not publish or modify Instagram content. The dashboard includes a market selector and a **Gerar recomendações de conteúdo** action. Unit tests cover the recommendation rules, market localization, small samples, and missing metrics.
+
 Run the authenticated dashboard overview integration test (start `npm run dev` in another terminal first):
 
 ```bash

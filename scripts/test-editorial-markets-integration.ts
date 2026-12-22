@@ -1,3 +1,4 @@
+import "dotenv/config";
 import assert from "node:assert/strict";
 const baseUrl = process.env.BAKEPRICE_API_URL ?? "http://localhost:3000";
 const password = process.env.DASHBOARD_PASSWORD;

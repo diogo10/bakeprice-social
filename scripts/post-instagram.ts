@@ -52,12 +52,58 @@ function findId(value: unknown, depth = 0): string | undefined {
   return undefined;
 }
 
-type ToolSchema = { toolSlug?: string; description?: string; inputSchema?: Record<string, unknown>; hasFullSchema?: boolean };
+type ToolSchema = {
+  toolSlug?: string;
+  description?: string;
+  inputSchema?: Record<string, unknown>;
+  hasFullSchema?: boolean;
+  schemaRef?: { tool: string; args: Record<string, unknown> };
+};
 function getSchemas(result: unknown): Map<string, ToolSchema> {
-  const raw = (result as { toolSchemas?: Record<string, ToolSchema> }).toolSchemas ?? {};
   const map = new Map<string, ToolSchema>();
-  for (const item of Object.values(raw)) if (item.toolSlug) map.set(item.toolSlug, item);
+  if (!result || typeof result !== "object") return map;
+  const record = result as Record<string, unknown>;
+  const data = record.data && typeof record.data === "object"
+    ? record.data as Record<string, unknown>
+    : record;
+  const raw = (data.toolSchemas ?? data.tool_schemas ?? record.toolSchemas ?? record.tool_schemas) as
+    | Record<string, Record<string, unknown>>
+    | undefined;
+  if (raw && typeof raw === "object") {
+    for (const [key, value] of Object.entries(raw)) {
+      if (!value || typeof value !== "object") continue;
+      const toolSlug = String(value.toolSlug ?? value.tool_slug ?? key);
+      const inputSchema = value.inputSchema ?? value.input_schema;
+      const ref = (value.schemaRef ?? value.schema_ref) as Record<string, unknown> | undefined;
+      const refArgs = (ref?.args ?? {}) as Record<string, unknown>;
+      map.set(toolSlug, {
+        toolSlug,
+        description: typeof value.description === "string" ? value.description : undefined,
+        hasFullSchema: value.hasFullSchema === true || value.has_full_schema === true,
+        inputSchema: inputSchema && typeof inputSchema === "object"
+          ? inputSchema as Record<string, unknown>
+          : undefined,
+        schemaRef: typeof (ref?.tool) === "string"
+          ? { tool: String(ref.tool), args: refArgs }
+          : undefined,
+      });
+    }
+  }
   return map;
+}
+async function resolveFullSchemas(session: {
+  execute: (toolSlug: string, args: Record<string, unknown>) => Promise<unknown>;
+}, searchResult: unknown): Promise<Map<string, ToolSchema>> {
+  const schemas = getSchemas(searchResult);
+  const pending = [...schemas.values()].filter((schema) =>
+    !schema.inputSchema || schema.hasFullSchema === false
+  );
+  for (const schema of pending) {
+    if (!schema.schemaRef) continue;
+    const fetched = await session.execute(schema.schemaRef.tool, schema.schemaRef.args);
+    for (const [slug, fullSchema] of getSchemas(fetched)) schemas.set(slug, fullSchema);
+  }
+  return schemas;
 }
 function properties(schema: ToolSchema): Record<string, { type?: string; enum?: unknown[] }> {
   const input = schema.inputSchema as { properties?: Record<string, { type?: string; enum?: unknown[] }> } | undefined;
@@ -109,7 +155,7 @@ async function main() {
     query: "Return full input schemas for INSTAGRAM_GET_USER_INFO, INSTAGRAM_POST_IG_USER_MEDIA and INSTAGRAM_PUBLISH_IG_USER_MEDIA. These are for verifying the authenticated account, creating one image media container, and publishing that container. Do not execute any tools.",
     toolkits: ["instagram"],
   });
-  const schemas = getSchemas(search);
+  const schemas = await resolveFullSchemas(session, search);
   const profileSchema = schemas.get("INSTAGRAM_GET_USER_INFO");
   const createSchema = schemas.get("INSTAGRAM_POST_IG_USER_MEDIA");
   const publishSchema = schemas.get("INSTAGRAM_PUBLISH_IG_USER_MEDIA");

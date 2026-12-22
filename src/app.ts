@@ -4,6 +4,7 @@ import { z } from "zod";
 import { buildInstagramAnalytics } from "./instagram-analytics.js";
 import { buildInstagramPerformanceComparison, compareWeeklySnapshots, createFileSnapshotStore, createWeeklySnapshot, type SnapshotStore } from "./instagram-insights.js";
 import { buildInstagramContentRecommendations, type ContentMarket } from "./instagram-recommendations.js";
+import { createEditorialRouter } from "./editorial-routes.js";
 
 export interface InstagramServices {
   getInstagramConnectionDiagnostics: () => Promise<unknown>;
@@ -294,6 +295,8 @@ export function createApp(
       draft: parsed.data,
     });
   });
+
+  app.use(createEditorialRouter(services, dashboardPassword));
 
   return app;
 }

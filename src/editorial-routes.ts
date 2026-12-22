@@ -25,7 +25,7 @@ const editSchema = z.object({ caption: z.string().trim().min(1).max(2200) });
 const decisionSchema = z.object({ note: z.string().max(500).optional() });
 
 function isValidIsoWeek(value: string): boolean {
-  const match = /^(\\d{4})-W(\\d{2})$/.exec(value);
+  const match = /^(\d{4})-W(\d{2})$/.exec(value);
   if (!match) return false;
   const year = Number(match[1]);
   const week = Number(match[2]);
@@ -76,7 +76,8 @@ export function createEditorialRouter(services: EditorialServices, dashboardPass
   router.post("/api/editorial/drafts", (req, res) => {
     const parsed = saveSchema.safeParse(req.body);
     if (!parsed.success) { res.status(400).json({ok:false,error:"Invalid drafts payload.",details:parsed.error.flatten()}); return; }
-    if (!isValidIsoWeek(parsed.data.week)) { res.status(400).json({ok:false,error:"Week must be a valid ISO week."}); return; }\n    if (parsed.data.drafts.some((draft) => !draft.id.startsWith(parsed.data.week))) { res.status(400).json({ok:false,error:"Every draft ID must belong to the requested ISO week."}); return; }
+    if (!isValidIsoWeek(parsed.data.week)) { res.status(400).json({ok:false,error:"Week must be a valid ISO week."}); return; }
+    if (parsed.data.drafts.some((draft) => !draft.id.startsWith(parsed.data.week))) { res.status(400).json({ok:false,error:"Every draft ID must belong to the requested ISO week."}); return; }
     const drafts = store.saveDrafts(parsed.data.drafts.map((draft) => ({...draft, market:parsed.data.market, week:parsed.data.week})));
     res.status(201).json({ok:true,drafts,publicationEnabled:false});
   });

@@ -78,9 +78,16 @@ curl -H "x-dashboard-password: YOUR_PASSWORD" http://localhost:3000/api/instagra
 curl -H "x-dashboard-password: YOUR_PASSWORD" http://localhost:3000/api/instagram/session
 curl -H "x-dashboard-password: YOUR_PASSWORD" http://localhost:3000/api/instagram/tools
 curl -H "x-dashboard-password: YOUR_PASSWORD" http://localhost:3000/api/instagram/read-tools/schemas
+# Read the authenticated Instagram profile (use arguments from the live schema)
+curl -X POST -H "x-dashboard-password: YOUR_PASSWORD" -H "content-type: application/json" \
+  -d '{"arguments":{}}' http://localhost:3000/api/instagram/profile/read
+
+# Read recent Instagram media (use arguments from the live schema)
+curl -X POST -H "x-dashboard-password: YOUR_PASSWORD" -H "content-type: application/json" \
+  -d '{"arguments":{}}' http://localhost:3000/api/instagram/media/read
 ```
 
-The connection endpoint returns only non-secret metadata. It never returns OAuth access tokens. The read-tools schema endpoint returns input schemas for the profile and recent-media read tools; it does not execute them.
+The connection endpoint returns only non-secret metadata. It never returns OAuth access tokens. The read-tools schema endpoint returns input schemas for the profile and recent-media read tools; it does not execute them. The profile and media POST endpoints execute only the fixed read-only tools `INSTAGRAM_GET_USER_INFO` and `INSTAGRAM_GET_IG_USER_MEDIA`. Pass the exact argument object required by the live schemas in the `arguments` property; the example empty objects work only if those schemas have no required inputs. These routes never accept arbitrary tool slugs and do not publish, edit, or delete content.
 
 ## Important: Composio user ownership
 

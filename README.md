@@ -247,3 +247,27 @@ npm run test:integration:editorial-markets
 ```
 
 The unit/API suite now covers authentication, PT/BR isolation, idempotent saves, caption revision history, approval locks, rejection/rework, invalid ISO weeks and the invariant that approval never enables publication. The SQLite integration script exercises persistence through the running local server. Use a separate temporary database path for integration runs if you want to keep test drafts out of your working library.
+
+
+## One-command Instagram publishing
+
+The guarded CLI command is:
+
+```bash
+npm run post:instagram
+```
+
+Before running it, set `BAKEPRICE_INSTAGRAM_IMAGE_URL` in the local `.env` to a publicly accessible HTTPS URL for the final post creative. This is a one-time configuration value, not a per-post form. The command contains the initial PT-PT comeback caption and the expected account name defaults to `bakepriceofficial`.
+
+The command:
+- checks the configured Composio connected account is active and belongs to Instagram;
+- verifies the authenticated profile username matches `BAKEPRICE_INSTAGRAM_USERNAME`;
+- discovers the live schemas for the profile, image-container creation and publish tools;
+- refuses to continue if required fields cannot be mapped safely;
+- displays the exact image URL and caption, then requires typing `PUBLICAR`;
+- creates one image container and publishes it only after confirmation;
+- records a local fingerprint and returned media metadata in `data/instagram-published.json` to prevent accidental repeats.
+
+It does not publish on startup or on a failed check. Keep `.env` and the local `data/instagram-published.json` private. A failed publish response may require checking the Instagram account before retrying; do not blindly rerun after an ambiguous network failure.
+
+The website currently exposes a 48px logo asset, which is not suitable as a feed creative. Do not use it as the post image. Host the approved, correctly sized BakePrice creative on a public HTTPS URL and set that URL once in `.env`. The command's initial caption is Portuguese (Portugal); adapt it before using the command for a Brazil-specific post.

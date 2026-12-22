@@ -22,7 +22,8 @@
     "test:integration:insights": "tsx scripts/test-instagram-insights-integration.ts",
     "test:integration:editorial": "tsx scripts/test-editorial-integration.ts",
     "test:integration:editorial-sqlite": "tsx scripts/test-editorial-sqlite-integration.ts",
-    "test:integration:editorial-markets": "tsx scripts/test-editorial-markets-integration.ts"
+    "test:integration:editorial-markets": "tsx scripts/test-editorial-markets-integration.ts",
+    "post:instagram": "tsx scripts/post-instagram.ts"
   },
   "dependencies": {
     "@composio/core": "0.36.0",

@@ -340,6 +340,45 @@ describe("BakePrice Social API", () => {
     assert.equal((await response.json()).error, "Overview read failed");
   });
 
+  it("returns authenticated read-only content recommendations for Portugal", async () => {
+    const base = await startServer();
+    const response = await authenticatedFetch(`${base}/api/instagram/recommendations?market=PT`);
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.ok, true);
+    assert.equal(body.readOnly, true);
+    assert.equal(body.recommendations.market, "PT");
+    assert.equal(body.recommendations.recommendations.length, 4);
+    assert.equal(calls.overview, 1);
+  });
+
+  it("rejects unauthenticated recommendations without reading Instagram", async () => {
+    const base = await startServer();
+    const before = calls.overview;
+    const response = await fetch(`${base}/api/instagram/recommendations`);
+    assert.equal(response.status, 401);
+    assert.equal(calls.overview, before);
+  });
+
+  it("rejects unsupported recommendation markets", async () => {
+    const base = await startServer();
+    const before = calls.overview;
+    const response = await authenticatedFetch(`${base}/api/instagram/recommendations?market=ES`);
+    assert.equal(response.status, 400);
+    assert.equal(calls.overview, before);
+  });
+
+  it("returns a gateway error when recommendation source data fails", async () => {
+    const failingServices: InstagramServices = {
+      ...fakeServices,
+      async getInstagramOverview() { throw new Error("Recommendation source failed"); },
+    };
+    const base = await startServer(PASSWORD, failingServices);
+    const response = await authenticatedFetch(`${base}/api/instagram/recommendations`);
+    assert.equal(response.status, 502);
+    assert.equal((await response.json()).error, "Recommendation source failed");
+  });
+
   it("validates a valid draft and applies the default image format", async () => {
     const base = await startServer();
     const response = await authenticatedFetch(`${base}/api/drafts/validate`, {

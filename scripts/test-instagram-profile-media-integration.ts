@@ -43,13 +43,14 @@ function assertRequired(slug: string, schema: ToolSchema | undefined, args: Reco
 async function request(path: string, init: RequestInit = {}): Promise<{ response: Response; body: any }> {
   let response: Response;
   try {
+    const headers = new Headers(init.headers);
+    headers.set("x-dashboard-password", password!);
+    if (init.body && !headers.has("content-type")) {
+      headers.set("content-type", "application/json");
+    }
     response = await fetch(`${baseUrl}${path}`, {
       ...init,
-      headers: {
-        "x-dashboard-password": password!,
-        ...(init.body ? { "content-type": "application/json" } : {}),
-        ...init.headers,
-      },
+      headers,
       signal: AbortSignal.timeout(60_000),
     });
   } catch (error) {

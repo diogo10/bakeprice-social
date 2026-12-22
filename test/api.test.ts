@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
+import { readFile } from "node:fs/promises";
+import { runInNewContext } from "node:vm";
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
 import { createApp, type InstagramServices } from "../src/app.js";
@@ -442,5 +444,99 @@ describe("BakePrice Social API", () => {
       ok: false,
       error: "Composio unavailable",
     });
+  });
+});
+
+
+describe("BakePrice Social dashboard recommendations UI", () => {
+  async function loadDashboard(fetchMock: typeof fetch) {
+    const ids = [
+      "draft", "result", "password", "load-overview", "overview-result",
+      "load-analytics", "analytics-result", "load-recommendations",
+      "recommendations-result", "recommendation-market", "market", "format",
+      "media", "caption",
+    ];
+    const elements = new Map<string, any>();
+    for (const id of ids) {
+      elements.set(id, {
+        value: id === "password" ? PASSWORD : id === "recommendation-market" ? "PT" : "",
+        hidden: true,
+        disabled: false,
+        textContent: "",
+        listeners: {} as Record<string, (event?: any) => any>,
+        addEventListener(type: string, callback: (event?: any) => any) {
+          this.listeners[type] = callback;
+        },
+      });
+    }
+    const document = {
+      querySelector(selector: string) {
+        return elements.get(selector.replace(/^#/, "")) ?? null;
+      },
+    };
+    const source = await readFile(new URL("../public/app.js", import.meta.url), "utf8");
+    runInNewContext(source, { document, fetch: fetchMock, console, Intl, JSON, encodeURIComponent });
+    return elements;
+  }
+
+  for (const market of ["PT", "BR"] as const) {
+    it(`requests and renders recommendations for market ${market}`, async () => {
+      let requestedUrl = "";
+      let requestedPassword = "";
+      const fetchMock = (async (input: any, init: any = {}) => {
+        requestedUrl = String(input);
+        requestedPassword = new Headers(init.headers).get("x-dashboard-password") ?? "";
+        return new Response(JSON.stringify({
+          ok: true,
+          readOnly: true,
+          recommendations: {
+            market,
+            evidence: "insufficient",
+            evidenceText: "Amostra limitada.",
+            sample: { postCount: 14, measuredPostCount: 10 },
+            recommendations: [{
+              priority: "high", angle: "Custos e margens", format: "Reel",
+              hook: "Sabes quanto custa produzir?", concept: "Mostrar uma ficha técnica.",
+              rationale: "Tema alinhado com o produto.", cta: "Experimenta o BakePrice.",
+            }],
+            testingPlan: ["Comparar retenção."],
+            limitations: ["A amostra é pequena."],
+          },
+        }), { status: 200, headers: { "content-type": "application/json" } });
+      }) as typeof fetch;
+      const elements = await loadDashboard(fetchMock);
+      elements.get("recommendation-market").value = market;
+      await elements.get("load-recommendations").listeners.click();
+      assert.equal(requestedUrl, `/api/instagram/recommendations?market=${market}`);
+      assert.equal(requestedPassword, PASSWORD);
+      const output = elements.get("recommendations-result");
+      assert.equal(output.hidden, false);
+      assert.match(output.textContent, market === "BR" ? /BRASIL/ : /PORTUGAL/);
+      assert.match(output.textContent, /Sabes quanto custa produzir/);
+      assert.match(output.textContent, /Amostra limitada/);
+      assert.equal(elements.get("load-recommendations").disabled, false);
+    });
+  }
+
+  it("does not call the API when the dashboard password is missing", async () => {
+    let called = false;
+    const elements = await loadDashboard((async () => {
+      called = true;
+      return new Response("{}");
+    }) as typeof fetch);
+    elements.get("password").value = "";
+    await elements.get("load-recommendations").listeners.click();
+    assert.equal(called, false);
+    assert.match(elements.get("recommendations-result").textContent, /Introduz primeiro/);
+  });
+
+  it("shows an API error and restores the recommendations button", async () => {
+    const elements = await loadDashboard((async () =>
+      new Response(JSON.stringify({ ok: false, error: "Falha de teste." }), {
+        status: 502, headers: { "content-type": "application/json" },
+      })) as typeof fetch);
+    await elements.get("load-recommendations").listeners.click();
+    assert.match(elements.get("recommendations-result").textContent, /Falha de teste/);
+    assert.equal(elements.get("load-recommendations").disabled, false);
   });
 });

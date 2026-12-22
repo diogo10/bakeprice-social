@@ -15,28 +15,96 @@ function getUserId(): string {
   return userId;
 }
 
-/**
- * Searches the connected Instagram toolkit for the publishing tools and
- * returns their current schemas. The user ID must match the identity that
- * owns the existing Instagram connected account in Composio.
- */
-export async function listInstagramTools() {
-  const session = await getClient().sessions.create(getUserId(), {
-    toolkits: { enable: ["instagram"] },
+function getSessionConfig() {
+  const connectedAccountId = process.env.COMPOSIO_CONNECTED_ACCOUNT_ID;
+  const authConfigId = process.env.COMPOSIO_AUTH_CONFIG_ID;
+
+  return {
+    toolkits: ["instagram"],
     manageConnections: false,
     sandbox: { enable: false },
-  });
+    ...(connectedAccountId
+      ? { connectedAccounts: { instagram: [connectedAccountId] } }
+      : {}),
+    ...(authConfigId
+      ? { authConfigs: { instagram: authConfigId } }
+      : {}),
+  };
+}
 
-  return session.search({
-    query: "Find the current Instagram tools and input schemas for creating an image post container, publishing a media container, and creating carousel containers. Exclude deprecated actions.",
-    toolkits: ["instagram"],
-  });
+export async function getInstagramConnectionDiagnostics() {
+  const connectedAccountId = process.env.COMPOSIO_CONNECTED_ACCOUNT_ID;
+  if (!connectedAccountId) {
+    throw new Error("COMPOSIO_CONNECTED_ACCOUNT_ID is not configured.");
+  }
+
+  const account = (await getClient().connectedAccounts.get(
+    connectedAccountId,
+  )) as unknown as Record<string, unknown>;
+
+  const toolkit = account.toolkit as Record<string, unknown> | undefined;
+  const authConfig = account.authConfig as Record<string, unknown> | undefined;
+
+  // Return only non-secret metadata. Never return OAuth tokens or credentials.
+  return {
+    connectedAccountId:
+      (account.id as string | undefined) ?? connectedAccountId,
+    status: account.status ?? null,
+    userId: account.userId ?? account.user_id ?? null,
+    toolkit: toolkit?.slug ?? null,
+    authConfigId: authConfig?.id ?? null,
+  };
 }
 
 /**
- * Deliberately not wired to a public route yet.
- * Publishing stays disabled until the current tool schemas and the Composio
- * account/user mapping have been verified.
+ * Checks the account selected by the application's session.
+ * This is read-only and does not create, publish, or modify Instagram media.
+ */
+export async function getInstagramSessionStatus() {
+  const session = await getClient().sessions.create(
+    getUserId(),
+    getSessionConfig(),
+  );
+
+  const result = await session.toolkits();
+  const instagram = result.items.find((item) => item.slug === "instagram");
+
+  return {
+    sessionId: session.sessionId,
+    connected: Boolean(instagram?.connection?.isActive),
+    toolkit: instagram
+      ? {
+          slug: instagram.slug,
+          name: instagram.name,
+          isActive: instagram.connection?.isActive ?? false,
+          accountId:
+            instagram.connection?.connectedAccount?.id ?? null,
+          accountStatus:
+            instagram.connection?.connectedAccount?.status ?? null,
+        }
+      : null,
+  };
+}
+
+export async function listInstagramTools() {
+  const session = await getClient().sessions.create(
+    getUserId(),
+    getSessionConfig(),
+  );
+
+  const result = await session.search({
+    query:
+      "Find current Instagram tools and input schemas for creating image posts, publishing media containers, and creating carousel containers. Exclude deprecated actions.",
+    toolkits: ["instagram"],
+  });
+
+  return result;
+}
+
+/**
+ * Kept server-side and not exposed as a public endpoint.
+ * Publishing requires a separate approval-gated route after live schemas
+ * have been reviewed and the target account has been verified.
  */
 export async function executeInstagramTool(
   toolSlug: string,
@@ -47,18 +115,15 @@ export async function executeInstagramTool(
     "INSTAGRAM_PUBLISH_IG_USER_MEDIA",
     "INSTAGRAM_CREATE_CAROUSEL_CONTAINER",
   ]);
+
   if (!allowedTools.has(toolSlug)) {
     throw new Error("This Instagram tool is not allow-listed.");
   }
 
-  const session = await getClient().sessions.create(getUserId(), {
-    toolkits: { enable: ["instagram"] },
-    manageConnections: false,
-    sandbox: { enable: false },
-    tools: {
-      instagram: { enable: [...allowedTools] },
-    },
-  });
+  const session = await getClient().sessions.create(
+    getUserId(),
+    getSessionConfig(),
+  );
 
   return session.execute(toolSlug, arguments_);
 }

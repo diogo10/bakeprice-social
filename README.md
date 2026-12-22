@@ -71,7 +71,7 @@ This test first retrieves the live input schemas, then calls only the authentica
 
 This command requires the local `.env` values `COMPOSIO_API_KEY`, `COMPOSIO_USER_ID`, and `COMPOSIO_CONNECTED_ACCOUNT_ID`. It checks that the connected account exists and is active, that the Composio session can see the Instagram connection, that the session account matches the configured account when the SDK returns its ID, and that Instagram tools can be discovered.
 
-The integration check makes read-only Comapio API requests (account lookup, session/toolkit inspection, and tool discovery). It does not execute Instagram tools, create media containers, or publish posts. A failed check exits with code 1.
+The integration check makes read-only Composio API requests (account lookup, session/toolkit inspection, and tool discovery). It does not execute Instagram tools, create media containers, or publish posts. A failed check exits with code 1.
 
 Run the live Instagram analytics integration test (start `npm run dev` in another terminal first):
 
@@ -231,3 +231,19 @@ npm run test:integration:editorial-markets
 The test generates the five-slot calendar and localized caption drafts for both PT and BR, saves them to the configured SQLite database, verifies market-filter isolation, edits a caption, checks revision history, records approval and rejection, and confirms approved drafts remain locked with `publicationEnabled=false`. It uses unique integration IDs and calls only local editorial API routes. It never invokes Instagram write tools or publishes content. Test records remain in the local database; use a dedicated `BAKEPRICE_DATABASE_PATH` when you want a clean test database.
 
 SQLite unit tests cover market isolation, duplicate-save idempotency, persistence across database reopen, revision history, approval locks, rejection/rework, and the invariant that approval never enables publication. They run as part of `npm test` and do not require Composio credentials.
+
+
+### SQLite editorial management dashboard
+
+The editorial planner now has a **Guardar os 5 rascunhos no SQLite** action and a separate draft library. After generating a plan, save its five localized drafts to the local database. The library filters by market and ISO week and supports opening a draft, editing its caption, reviewing the audit/revision history, and recording local approval or rejection. Approved drafts are locked; rejected drafts can be edited and returned to draft status. Every action remains local and does not call an Instagram write tool.
+
+Run the expanded automated tests:
+
+```bash
+npm run typecheck
+npm test
+npm run test:integration:editorial-sqlite
+npm run test:integration:editorial-markets
+```
+
+The unit/API suite now covers authentication, PT/BR isolation, idempotent saves, caption revision history, approval locks, rejection/rework, invalid ISO weeks and the invariant that approval never enables publication. The SQLite integration script exercises persistence through the running local server. Use a separate temporary database path for integration runs if you want to keep test drafts out of your working library.

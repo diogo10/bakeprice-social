@@ -66,7 +66,8 @@ export function createSqliteEditorialStore(filePath = process.env.BAKEPRICE_DATA
       status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','published')),
       media_id TEXT, permalink TEXT, published_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
     );
-   = db.prepare("SELECT id, market, week, date, channel, format, theme, caption, status, created_at AS createdAt, updated_at AS updatedAt FROM editorial_drafts WHERE id = ?");
+  `);
+  const selectDraft = db.prepare("SELECT id, market, week, date, channel, format, theme, caption, status, created_at AS createdAt, updated_at AS updatedAt FROM editorial_drafts WHERE id = ?");
   const event = db.prepare("INSERT INTO editorial_events (draft_id, action, note, created_at) VALUES (?, ?, ?, ?)");
   const now = () => new Date().toISOString();
   return {

@@ -4,6 +4,8 @@ import {
   getInstagramSessionStatus,
   listInstagramTools,
   getInstagramReadToolSchemas,
+  getInstagramProfile,
+  getInstagramRecentMedia,
 } from "./composio.js";
 import { createApp } from "./app.js";
 
@@ -14,6 +16,8 @@ const app = createApp({
   getInstagramSessionStatus,
   listInstagramTools,
   getInstagramReadToolSchemas,
+  getInstagramProfile,
+  getInstagramRecentMedia,
 });
 
 app.listen(port, () => {

@@ -205,3 +205,48 @@ export async function getInstagramProfile(arguments_: Record<string, unknown> = 
 export async function getInstagramRecentMedia(arguments_: Record<string, unknown> = {}) {
   return executeInstagramReadTool("INSTAGRAM_GET_IG_USER_MEDIA", arguments_);
 }
+
+
+function findInstagramUserId(value: unknown, depth = 0): string | undefined {
+  if (depth > 8 || value === null || typeof value !== "object") return undefined;
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const found = findInstagramUserId(item, depth + 1);
+      if (found) return found;
+    }
+    return undefined;
+  }
+  const record = value as Record<string, unknown>;
+  for (const key of ["ig_user_id", "user_id", "id"]) {
+    const candidate = record[key];
+    if (typeof candidate === "string" || typeof candidate === "number") {
+      return String(candidate);
+    }
+  }
+  for (const nested of Object.values(record)) {
+    const found = findInstagramUserId(nested, depth + 1);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+/**
+ * Fetches a read-only account overview: profile and recent media.
+ * The media user ID is derived from the authenticated profile response.
+ */
+export async function getInstagramOverview(
+  profileArguments: Record<string, unknown> = {},
+  mediaArguments: Record<string, unknown> = {},
+) {
+  const profile = await getInstagramProfile(profileArguments);
+  const userId = findInstagramUserId(profile);
+  const mediaArgs = { ...mediaArguments };
+  if (!("ig_user_id" in mediaArgs) && userId) {
+    mediaArgs.ig_user_id = userId;
+  }
+  if (!("ig_user_id" in mediaArgs) && !("user_id" in mediaArgs)) {
+    throw new Error("Instagram profile response did not include a user ID required to read recent media.");
+  }
+  const media = await getInstagramRecentMedia(mediaArgs);
+  return { profile, media, readOnly: true };
+}

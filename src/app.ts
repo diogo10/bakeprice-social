@@ -1,6 +1,7 @@
 import express from "express";
 import helmet from "helmet";
 import { z } from "zod";
+import { buildInstagramAnalytics } from "./instagram-analytics.js";
 
 export interface InstagramServices {
   getInstagramConnectionDiagnostics: () => Promise<unknown>;
@@ -165,6 +166,25 @@ export function createApp(
       try {
         const overview = await services.getInstagramOverview({}, {});
         res.json({ ok: true, readOnly: true, overview });
+      } catch (error) {
+        res.status(502).json({ ok: false, error: safeErrorMessage(error) });
+      }
+    },
+  );
+
+  app.get(
+    "/api/instagram/analytics",
+    requireDashboardPassword,
+    async (_req, res) => {
+      try {
+        const overview = await services.getInstagramOverview({}, {});
+        const data = overview as { profile?: unknown; media?: { data?: unknown } };
+        if (!data?.profile || !Array.isArray(data.media?.data)) {
+          res.status(502).json({ ok: false, error: "Instagram overview did not contain a profile and media collection." });
+          return;
+        }
+        const analytics = buildInstagramAnalytics(data.profile, data.media.data);
+        res.json({ ok: true, readOnly: true, analytics });
       } catch (error) {
         res.status(502).json({ ok: false, error: safeErrorMessage(error) });
       }

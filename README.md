@@ -199,3 +199,22 @@ npm run test:integration:editorial
 ```
 
 It verifies the authenticated endpoint, five calendar slots, five draft captions, selected market, approval markers, and disabled publishing. It only reads the recent Instagram profile/media through the existing read-only overview service.
+
+
+## Local SQLite editorial workflow
+
+The editorial workspace stores drafts in a local SQLite database at `data/bakeprice-editorial.sqlite` by default. Override the location with `BAKEPRICE_DATABASE_PATH` in your local `.env`. The database, WAL and SHM files are ignored by Git and must never be committed. Back up the database file when the app is stopped (or use SQLite's online backup facilities); do not sync a live WAL database by copying only the main file.
+
+SQLite is provided by Node's built-in `node:sqlite` module (Node 22.22.3+); no database server or external service is required. GitHub Actions should use an ephemeral in-memory or temporary database for automated tests and must not contain or upload your local database. The local database is not shared with GitHub Actions.
+
+Workflow endpoints (all require `x-dashboard-password`):
+- `POST /api/editorial/drafts` saves generated drafts; repeat submissions do not overwrite existing drafts.
+- `GET /api/editorial/drafts?market=PT&week=2026-W52` lists drafts.
+- `PUT /api/editorial/drafts/:id` edits a caption and records its previous/new value.
+- `POST /api/editorial/drafts/:id/approve` records local approval only.
+- `POST /api/editorial/drafts/:id/reject` records rejection and an optional note.
+- `GET /api/editorial/drafts/:id/history` returns the audit/revision history.
+
+Approval is not publication. No endpoint in this workflow publishes, schedules, edits or deletes Instagram content. Approved drafts are locked against further edits; a rejected draft can be edited, which returns it to draft status.
+
+Run unit/API tests with `npm test`. For the live local workflow integration check, start `npm run dev` and run `npm run test:integration:editorial-sqlite`. It writes a small number of test drafts to the configured local database; use a dedicated test database path if you do not want those records in your working database.

@@ -127,3 +127,47 @@ export async function executeInstagramTool(
 
   return session.execute(toolSlug, arguments_);
 }
+
+
+/**
+ * Returns the input schemas for the two read-only Instagram tools needed
+ * to inspect the authenticated profile and its recent media.
+ * This only searches tool metadata; it does not execute Instagram actions.
+ */
+export async function getInstagramReadToolSchemas() {
+  const session = await getClient().sessions.create(
+    getUserId(),
+    getSessionConfig(),
+  );
+
+  const result = await session.search({
+    query:
+      "Get the authenticated Instagram professional account's own profile information using INSTAGRAM_GET_USER_INFO, and list that account's recent media using INSTAGRAM_GET_IG_USER_MEDIA. Return the exact input schemas for these read-only tools. Do not execute tools.",
+    toolkits: ["instagram"],
+  });
+
+  const allowed = new Set([
+    "INSTAGRAM_GET_USER_INFO",
+    "INSTAGRAM_GET_IG_USER_MEDIA",
+  ]);
+  const schemaMap = (result as unknown as {
+    toolSchemas?: Record<
+      string,
+      {
+        toolSlug?: string;
+        description?: string;
+        inputSchema?: Record<string, unknown>;
+        hasFullSchema?: boolean;
+      }
+    >;
+  }).toolSchemas ?? {};
+
+  return Object.values(schemaMap)
+    .filter((schema) => schema.toolSlug && allowed.has(schema.toolSlug))
+    .map((schema) => ({
+      toolSlug: schema.toolSlug,
+      description: schema.description ?? null,
+      hasFullSchema: schema.hasFullSchema ?? false,
+      inputSchema: schema.inputSchema ?? null,
+    }));
+}

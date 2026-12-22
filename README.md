@@ -77,9 +77,10 @@ Authenticated, read-only diagnostics:
 curl -H "x-dashboard-password: YOUR_PASSWORD" http://localhost:3000/api/instagram/connection
 curl -H "x-dashboard-password: YOUR_PASSWORD" http://localhost:3000/api/instagram/session
 curl -H "x-dashboard-password: YOUR_PASSWORD" http://localhost:3000/api/instagram/tools
+curl -H "x-dashboard-password: YOUR_PASSWORD" http://localhost:3000/api/instagram/read-tools/schemas
 ```
 
-The connection endpoint returns only non-secret metadata. It never returns OAuth access tokens.
+The connection endpoint returns only non-secret metadata. It never returns OAuth access tokens. The read-tools schema endpoint returns input schemas for the profile and recent-media read tools; it does not execute them.
 
 ## Important: Composio user ownership
 

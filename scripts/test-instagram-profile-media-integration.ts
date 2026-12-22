@@ -114,7 +114,7 @@ async function main() {
     const record = value as Record<string, unknown>;
     for (const key of ["ig_user_id", "user_id", "id"]) {
       const candidate = record[key];
-      if ((key === "ig_user_id" || key === "user_id") && (typeof candidate === "string" || typeof candidate === "number")) {
+      if ((key === "ig_user_id" || key === "user_id" || key === "id") && (typeof candidate === "string" || typeof candidate === "number")) {
         return String(candidate);
       }
     }

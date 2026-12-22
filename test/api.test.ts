@@ -184,12 +184,14 @@ describe("BakePrice Social API", () => {
 
   it("rejects unauthenticated Instagram profile and media reads", async () => {
     const base = await startServer();
+    const profileCallsBefore = calls.profile;
+    const mediaCallsBefore = calls.media;
     const profile = await fetch(`${base}/api/instagram/profile/read`, { method: "POST" });
     const media = await fetch(`${base}/api/instagram/media/read`, { method: "POST" });
     assert.equal(profile.status, 401);
     assert.equal(media.status, 401);
-    assert.equal(calls.profile, 0);
-    assert.equal(calls.media, 0);
+    assert.equal(calls.profile, profileCallsBefore, "profile service must not run before authentication");
+    assert.equal(calls.media, mediaCallsBefore, "media service must not run before authentication");
   });
 
   it("returns gateway errors when Instagram read calls fail", async () => {

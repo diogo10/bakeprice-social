@@ -57,7 +57,7 @@ describe("SQLite editorial store — hardening", () => {
 
   it("rolls back the entire batch if one insert violates a SQLite constraint", () => {
     const store = memoryStore();
-    const invalid = { ...draft("invalid-market"), market: "US" as "PT" };
+    const invalid = { ...draft("invalid-market"), market: "US" as unknown as "PT" };
     assert.throws(() => store.saveDrafts([draft("must-rollback"), invalid]));
     assert.equal(store.getDraft("must-rollback"), null);
     assert.equal(store.getDraft("invalid-market"), null);

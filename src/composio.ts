@@ -235,13 +235,42 @@ function findInstagramUserId(value: unknown, depth = 0): string | undefined {
  * Fetches a read-only account overview: profile and recent media.
  * The media user ID is derived from the authenticated profile response.
  */
+function readJsonArguments(name: string): Record<string, unknown> {
+  const raw = process.env[name];
+  if (!raw) return {};
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new Error(`${name} must contain a valid JSON object.`);
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error(`${name} must contain a JSON object.`);
+  }
+  return parsed as Record<string, unknown>;
+}
+
 export async function getInstagramOverview(
   profileArguments: Record<string, unknown> = {},
   mediaArguments: Record<string, unknown> = {},
 ) {
-  const profile = await getInstagramProfile(profileArguments);
+  // Request the standard Graph API fields that expose public interaction counts.
+  // Local JSON overrides allow the live Composio schema to be matched if needed.
+  const configuredProfile = readJsonArguments("INSTAGRAM_PROFILE_ARGUMENTS_JSON");
+  const configuredMedia = readJsonArguments("INSTAGRAM_MEDIA_ARGUMENTS_JSON");
+  const profileRequest = {
+    fields: "username,followers_count,media_count",
+    ...configuredProfile,
+    ...profileArguments,
+  };
+  const mediaRequest = {
+    fields: "id,caption,media_type,permalink,timestamp,like_count,comments_count",
+    ...configuredMedia,
+    ...mediaArguments,
+  };
+  const profile = await getInstagramProfile(profileRequest);
   const userId = findInstagramUserId(profile);
-  const mediaArgs = { ...mediaArguments };
+  const mediaArgs = { ...mediaRequest };
   if (!("ig_user_id" in mediaArgs) && userId) {
     mediaArgs.ig_user_id = userId;
   }

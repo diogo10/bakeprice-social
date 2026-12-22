@@ -98,7 +98,7 @@ overviewButton?.addEventListener("click", async () => {
 
     lines.push("Dados completos recebidos (JSON):");
     lines.push(JSON.stringify(overview, null, 2));
-    output.textContent = lines.join("\\n");
+    output.textContent = lines.join("\n");
   } catch (error) {
     output.textContent = error instanceof Error ? error.message : "Não foi possível consultar o Instagram.";
   } finally {

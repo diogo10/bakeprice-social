@@ -73,6 +73,16 @@ This command requires the local `.env` values `COMPOSIO_API_KEY`, `COMPOSIO_USER
 
 The integration check makes read-only Comapio API requests (account lookup, session/toolkit inspection, and tool discovery). It does not execute Instagram tools, create media containers, or publish posts. A failed check exits with code 1.
 
+Run the authenticated dashboard overview integration test (start `npm run dev` in another terminal first):
+
+```bash
+npm run test:integration:overview
+```
+
+This calls the protected `GET /api/instagram/overview` endpoint using `DASHBOARD_PASSWORD` from the local `.env`. The endpoint reads the profile, derives the Instagram user ID from that profile response, then reads recent media. The test verifies the read-only response shape and media collection without printing account or post contents. It does not publish, edit, or delete content.
+
+The dashboard now includes an **Instagram — visão geral** panel. Enter the dashboard password in the password field and select **Atualizar dados do Instagram** to load the profile and recent media. Fields such as follower counts, captions, timestamps, media type, likes, and comments are displayed when the connected Instagram tools return them; unavailable fields remain omitted or shown as unavailable. Insights are not separately queried in this version.
+
 Run in development:
 
 ```bash

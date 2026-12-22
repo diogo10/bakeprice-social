@@ -106,3 +106,65 @@ overviewButton?.addEventListener("click", async () => {
     overviewButton.textContent = "Atualizar dados do Instagram";
   }
 });
+
+
+const analyticsButton = document.querySelector("#load-analytics");
+
+analyticsButton?.addEventListener("click", async () => {
+  const output = document.querySelector("#analytics-result");
+  const password = document.querySelector("#password")?.value;
+  output.hidden = false;
+  if (!password) {
+    output.textContent = "Introduz primeiro a palavra-passe do painel no formulário abaixo.";
+    return;
+  }
+
+  analyticsButton.disabled = true;
+  analyticsButton.textContent = "A analisar publicações…";
+  output.textContent = "A calcular métricas das publicações recentes…";
+
+  try {
+    const response = await fetch("/api/instagram/analytics", {
+      headers: { "x-dashboard-password": password },
+    });
+    const body = await response.json();
+    if (!response.ok || body.ok !== true || body.readOnly !== true) {
+      throw new Error(body.error || `Pedido falhou (HTTP ${response.status}).`);
+    }
+
+    const a = body.analytics;
+    const number = (value) => value === null || value === undefined
+      ? "Sem dados suficientes"
+      : new Intl.NumberFormat("pt-PT", { maximumFractionDigits: 2 }).format(value);
+    const lines = [
+      "INSTAGRAM — ANÁLISE DAS PUBLICAÇÕES RECENTES",
+      "",
+      `Publicações analisadas: ${number(a.postCount)}`,
+      `Publicações com métricas disponíveis: ${number(a.measuredPostCount)}`,
+      `Seguidores atuais: ${number(a.followers)}`,
+      "",
+      `Gostos: ${number(a.totals.likes)}`,
+      `Comentários: ${number(a.totals.comments)}`,
+      `Interações: ${number(a.totals.interactions)}`,
+      `Média de interações por publicação: ${number(a.averages.interactionsPerMeasuredPost)}`,
+      `Taxa estimada de interação por publicação: ${number(a.engagementRatePerPost)}%`,
+      "",
+      "PUBLICAÇÕES COM MAIS INTERAÇÕES",
+      ...a.topPosts.map((post, index) =>
+        `${index + 1}. ${post.caption || post.id || "Publicação"} — ${number(post.interactions)} interações`
+      ),
+      "",
+      "DISTRIBUIÇÃO POR FORMATO",
+      ...Object.entries(a.mediaTypeCounts).map(([type, count]) => `${type}: ${count}`),
+      "",
+      "LIMITAÇÕES",
+      ...a.limitations.map((item) => `• ${item}`),
+    ];
+    output.textContent = lines.join("\n");
+  } catch (error) {
+    output.textContent = error instanceof Error ? error.message : "Não foi possível gerar a análise.";
+  } finally {
+    analyticsButton.disabled = false;
+    analyticsButton.textContent = "Gerar análise de desempenho";
+  }
+});

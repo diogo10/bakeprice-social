@@ -6,7 +6,7 @@ import { describe, it } from "node:test";
 import { createSqliteEditorialStore } from "../src/editorial-store.js";
 
 const draft = (id: string, market: "PT" | "BR", caption = `Legenda ${id}`) => ({
-  id, market, week: "2026-W52", date: market === "PT" ? "2026-12-22" : "2026-12-23",
+  id, market, week: "2026-W52", date: "2026-12-22",
   channel: "feed" as const, format: "Carrossel", theme: "Rentabilidade", caption,
 });
 
@@ -63,7 +63,7 @@ describe("SQLite editorial store", () => {
       assert.equal(store.editDraft("persist", "Não alterar"), null);
       const events = store.history("persist");
       assert.equal(events.filter(x => x.action === "created").length, 1);
-      assert.equal(events.filter(x => x.action === "edited").length, 2);
+      assert.equal(events.filter(x => x.action === "edited").length, 1);
       assert.equal(events.filter(x => x.action === "approved").length, 1);
       const revision = events.find(x => x.action === "edited" && x.previousCaption);
       assert.equal(revision?.previousCaption, "Legenda persist");

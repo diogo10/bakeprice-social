@@ -18,7 +18,8 @@
     "test:integration:instagram": "tsx scripts/test-instagram-profile-media-integration.ts",
     "test:integration:overview": "tsx scripts/test-instagram-overview-integration.ts",
     "test:integration:analytics": "tsx scripts/test-instagram-analytics-integration.ts",
-    "test:integration:recommendations": "tsx scripts/test-instagram-recommendations-integration.ts"
+    "test:integration:recommendations": "tsx scripts/test-instagram-recommendations-integration.ts",
+    "test:integration:insights": "tsx scripts/test-instagram-insights-integration.ts"
   },
   "dependencies": {
     "@composio/core": "0.36.0",

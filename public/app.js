@@ -225,3 +225,73 @@ recommendationsButton?.addEventListener("click", async () => {
     recommendationsButton.textContent = "Gerar recomendações de conteúdo";
   }
 });
+
+
+const comparisonButton = document.querySelector("#load-comparison");
+comparisonButton?.addEventListener("click", async () => {
+  const output = document.querySelector("#comparison-result");
+  const password = document.querySelector("#password")?.value;
+  output.hidden = false;
+  if (!password) { output.textContent = "Introduz primeiro a palavra-passe do painel."; return; }
+  comparisonButton.disabled = true;
+  output.textContent = "A comparar formatos e temas…";
+  try {
+    const response = await fetch("/api/instagram/performance-comparison", {
+      headers: { "x-dashboard-password": password },
+    });
+    const body = await response.json();
+    if (!response.ok || body.ok !== true || body.readOnly !== true) throw new Error(body.error || "Falha na comparação.");
+    const c = body.comparison;
+    const lines = ["COMPARAÇÃO DE FORMATOS", "", ...c.mediaTypePerformance.map(x =>
+      `${x.mediaType}: ${x.averageInteractions === null ? "sem métricas" : x.averageInteractions.toFixed(1) + " interações médias"} (${x.measuredPostCount}/${x.postCount} publicações)`
+    ), "", "TEMAS DAS LEGENDAS", "", ...c.themePerformance.map(x =>
+      `${x.theme}: ${x.averageInteractions === null ? "sem métricas" : x.averageInteractions.toFixed(1) + " interações médias"} (${x.measuredPostCount}/${x.postCount} publicações)`
+    ), "", "LIMITAÇÕES", ...c.limitations.map(x => "• " + x)];
+    output.textContent = lines.join("\\n");
+  } catch (error) { output.textContent = error instanceof Error ? error.message : "Falha na comparação."; }
+  finally { comparisonButton.disabled = false; }
+});
+
+const captureButton = document.querySelector("#capture-snapshot");
+captureButton?.addEventListener("click", async () => {
+  const output = document.querySelector("#history-result");
+  const password = document.querySelector("#password")?.value;
+  output.hidden = false;
+  if (!password) { output.textContent = "Introduz primeiro a palavra-passe do painel."; return; }
+  captureButton.disabled = true;
+  try {
+    const response = await fetch("/api/instagram/snapshots/capture", {
+      method: "POST", headers: { "x-dashboard-password": password },
+    });
+    const body = await response.json();
+    if (!response.ok || body.ok !== true) throw new Error(body.error || "Falha ao guardar snapshot.");
+    output.textContent = body.created
+      ? `Snapshot semanal guardado: ${body.snapshot.week}.`
+      : `Já existe um snapshot para ${body.snapshot.week}; não foi criado um duplicado.`;
+  } catch (error) { output.textContent = error instanceof Error ? error.message : "Falha ao guardar snapshot."; }
+  finally { captureButton.disabled = false; }
+});
+
+const historyButton = document.querySelector("#load-history");
+historyButton?.addEventListener("click", async () => {
+  const output = document.querySelector("#history-result");
+  const password = document.querySelector("#password")?.value;
+  output.hidden = false;
+  if (!password) { output.textContent = "Introduz primeiro a palavra-passe do painel."; return; }
+  historyButton.disabled = true;
+  try {
+    const response = await fetch("/api/instagram/snapshots", {
+      headers: { "x-dashboard-password": password },
+    });
+    const body = await response.json();
+    if (!response.ok || body.ok !== true) throw new Error(body.error || "Falha ao consultar histórico.");
+    const h = body.history;
+    const lines = ["HISTÓRICO SEMANAL", "", `Snapshots guardados: ${h.snapshotCount}`];
+    if (h.current) lines.push(`Semana atual: ${h.current.week}`, `Interações: ${h.current.totals.interactions}`);
+    if (h.previous) lines.push(`Semana anterior: ${h.previous.week}`);
+    if (h.changes) lines.push(`Variação de interações: ${h.changes.interactions.absolute >= 0 ? "+" : ""}${h.changes.interactions.absolute} (${h.changes.interactions.percent === null ? "base anterior zero" : h.changes.interactions.percent.toFixed(1) + "%"})`);
+    else lines.push("A comparação semanal ficará disponível após guardar snapshots de duas semanas diferentes.");
+    output.textContent = lines.join("\\n");
+  } catch (error) { output.textContent = error instanceof Error ? error.message : "Falha ao consultar histórico."; }
+  finally { historyButton.disabled = false; }
+});

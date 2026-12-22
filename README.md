@@ -177,3 +177,25 @@ The authenticated `GET /api/instagram/performance-comparison` endpoint compares 
 Use `POST /api/instagram/snapshots/capture` to capture a weekly aggregate snapshot, and `GET /api/instagram/snapshots` to inspect history and week-over-week changes. Snapshots are stored locally in `data/instagram-weekly-snapshots.json`; this file is runtime data and must not be committed. Only aggregate counts and grouped averages are stored, not captions, media IDs, URLs, or account credentials. A second capture in the same ISO week returns the existing snapshot instead of creating a duplicate. The first snapshot establishes a baseline; week-over-week deltas become available after a second distinct week.
 
 The integration test verifies the live comparison, authenticated capture, duplicate prevention, and history retrieval. It may read Instagram profile/media data but never creates, edits, deletes, or publishes Instagram content. Unit tests cover grouping, missing metrics, ISO week handling, persistence, deduplication, and comparison deltas.
+
+
+## Weekly editorial calendar and draft generation
+
+Start the local dashboard and choose Portugal or Brazil in **Planeador editorial semanal**. Optionally enter an ISO week such as `2026-W52`, then select **Gerar calendário e rascunhos**. The authenticated `GET /api/editorial/plan` endpoint reads the recent Instagram profile/media data, derives the existing recommendations, and creates a five-slot weekly plan: three feed posts and two Stories, ordered Monday to Saturday. Each slot includes a suggested theme, objective, hook, concept, CTA, and a complete localized caption draft with hashtags.
+
+The planner is heuristic and reuses the market-specific recommendation rules; it is not an AI copywriter and does not infer reach or sales. Review all copy, dates and hashtags before use. Drafts are returned to the dashboard only; they are not persisted, scheduled, or published. The response explicitly marks `approved=false`, `approvalRequired=true`, and `publicationEnabled=false`. No Instagram write tool is called.
+
+Run unit/API/dashboard tests:
+
+```bash
+npm test
+npm run typecheck
+```
+
+Run the live read-only editorial integration check with the dashboard running:
+
+```bash
+npm run test:integration:editorial
+```
+
+It verifies the authenticated endpoint, five calendar slots, five draft captions, selected market, approval markers, and disabled publishing. It only reads the recent Instagram profile/media through the existing read-only overview service.

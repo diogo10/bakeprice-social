@@ -295,3 +295,48 @@ historyButton?.addEventListener("click", async () => {
   } catch (error) { output.textContent = error instanceof Error ? error.message : "Falha ao consultar histórico."; }
   finally { historyButton.disabled = false; }
 });
+
+
+const editorialButton = document.querySelector("#generate-editorial");
+editorialButton?.addEventListener("click", async () => {
+  const output = document.querySelector("#editorial-result");
+  const password = document.querySelector("#password")?.value;
+  const market = document.querySelector("#editorial-market")?.value || "PT";
+  const week = document.querySelector("#editorial-week")?.value.trim();
+  output.hidden = false;
+  if (!password) { output.textContent = "Introduz primeiro a palavra-passe do painel."; return; }
+  if (week && !/^\\d{4}-W\\d{2}$/.test(week)) { output.textContent = "A semana deve usar o formato YYYY-Www, por exemplo 2026-W52."; return; }
+  editorialButton.disabled = true;
+  editorialButton.textContent = "A preparar calendário…";
+  output.textContent = "A consultar métricas recentes e a gerar rascunhos…";
+  try {
+    const query = new URLSearchParams({ market });
+    if (week) query.set("week", week);
+    const response = await fetch(`/api/editorial/plan?${query}`, {
+      headers: { "x-dashboard-password": password },
+    });
+    const body = await response.json();
+    if (!response.ok || body.ok !== true || body.readOnly !== true) throw new Error(body.error || "Não foi possível gerar o calendário.");
+    const plan = body.plan;
+    const lines = [
+      `CALENDÁRIO EDITORIAL — ${market === "BR" ? "BRASIL" : "PORTUGAL"} — ${plan.week}`,
+      body.evidence ? `Confiança dos dados: ${body.evidence}` : "",
+      plan.evidenceNote,
+      "",
+      ...plan.drafts.flatMap((draft) => [
+        `${draft.date} · ${draft.channel === "feed" ? "FEED" : "STORIES"} · ${draft.format} · ${draft.theme}`,
+        draft.caption,
+        "Estado: RASCUNHO — aprovação necessária; publicação desativada.",
+        "",
+      ]),
+      "LIMITAÇÕES",
+      ...(body.limitations || []).map((item) => "• " + item),
+    ];
+    output.textContent = lines.filter(Boolean).join("\\n");
+  } catch (error) {
+    output.textContent = error instanceof Error ? error.message : "Falha ao gerar calendário editorial.";
+  } finally {
+    editorialButton.disabled = false;
+    editorialButton.textContent = "Gerar calendário e rascunhos";
+  }
+});

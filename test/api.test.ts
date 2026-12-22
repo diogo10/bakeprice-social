@@ -69,7 +69,7 @@ describe("BakePrice Social API", () => {
   });
 
   it("fails closed when the dashboard password is not configured", async () => {
-    const base = await startServer(undefined);
+    const base = await startServer("");
     const response = await fetch(`${base}/api/instagram/connection`);
     assert.equal(response.status, 503);
     assert.match((await response.json()).error, /DASHBOARD_PASSWORD/);

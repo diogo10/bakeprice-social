@@ -21,6 +21,19 @@ describe("SQLite editorial store", () => {
     } finally { store.close(); }
   });
 
+  it("orders same-date drafts deterministically by ID", () => {
+    const store = createSqliteEditorialStore(":memory:");
+    try {
+      store.saveDrafts([
+        draft("pt-2", "PT"),
+        draft("pt-1", "PT"),
+        draft("br-1", "BR"),
+      ]);
+      assert.deepEqual(store.listDrafts({ market: "PT" }).map(x => x.id), ["pt-1", "pt-2"]);
+      assert.deepEqual(store.listDrafts().map(x => x.id), ["br-1", "pt-1", "pt-2"]);
+    } finally { store.close(); }
+  });
+
   it("does not overwrite duplicate IDs", () => {
     const store = createSqliteEditorialStore(":memory:");
     try {

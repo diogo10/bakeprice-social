@@ -14,7 +14,8 @@
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test test/*.test.ts",
     "test:integration": "tsx scripts/test-composio-integration.ts",
-    "test:integration:schemas": "tsx scripts/test-instagram-schema-endpoint.ts"
+    "test:integration:schemas": "tsx scripts/test-instagram-schema-endpoint.ts",
+    "test:integration:instagram": "tsx scripts/test-instagram-profile-media-integration.ts"
   },
   "dependencies": {
     "@composio/core": "0.36.0",

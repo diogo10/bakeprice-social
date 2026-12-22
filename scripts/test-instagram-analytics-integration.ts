@@ -9,8 +9,8 @@ function fail(message: string): never {
 }
 
 async function main() {
-  console.log("\\nBakePrice Social — live Instagram analytics integration test");
-  console.log("Reads recent profile/media data and derives metrics. No publishing or changes.\\n");
+  console.log("\nBakePrice Social — live Instagram analytics integration test");
+  console.log("Reads recent profile/media data and derives metrics. No publishing or changes.\n");
   if (!password) fail("DASHBOARD_PASSWORD is missing from .env.");
 
   let response: Response;
@@ -61,7 +61,7 @@ async function main() {
   console.log(`[PASS] Analytics calculated for ${analytics.postCount} recent post(s).`);
   console.log("[PASS] Interaction totals, averages, top posts and media-type breakdown received.");
   console.log("[PASS] Analytics limitations are disclosed.");
-  console.log("\\nResult: live Instagram analytics integration passed.");
+  console.log("\nResult: live Instagram analytics integration passed.");
   console.log("Safety: only read-only profile/media endpoints were used; no content was created, edited, deleted, or published.");
 }
 

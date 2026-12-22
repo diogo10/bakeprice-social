@@ -30,7 +30,7 @@ export function createApp(
   services: InstagramServices,
   dashboardPassword = process.env.DASHBOARD_PASSWORD,
   snapshotStore: SnapshotStore = createFileSnapshotStore(),
-  editorialStore: EditorialStore = createSqliteEditorialStore(),
+  editorialStore: EditorialStore = createSqliteEditorialStore(":memory:"),
 ) {
   const app = express();
 

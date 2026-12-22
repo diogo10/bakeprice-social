@@ -4,20 +4,22 @@ Private content-planning and Instagram publishing workspace for BakePrice.
 
 ## Current status
 
-Version 0.1.0 is a secure starter scaffold:
+Version 0.1.1 is an integration scaffold:
 - Express + TypeScript backend.
 - Minimal Portuguese content-draft interface.
 - Draft validation endpoint.
-- Composio SDK integration isolated on the server.
-- Instagram publishing is intentionally **not enabled yet**.
+- Composio TypeScript SDK integration.
+- Read-only Instagram connection and session diagnostics.
+- Instagram publishing is intentionally **not enabled through the HTTP API**.
 
 No Instagram content is published by this version.
 
 ## Requirements
 
-- Node.js 20+
-- A Composio project API key
-- The Composio user/entity ID that owns the existing Instagram connected account
+- Node.js 22.22.3+
+- A Composio project API key with session management and session tool-execution permissions
+- A Composio user ID that owns the Instagram connected account
+- The connected-account ID for the Instagram connection
 
 ## Local setup
 
@@ -28,8 +30,10 @@ cp .env.example .env
 
 Set the values in `.env` locally:
 
-- `COMPOSIO_API_KEY`: your rotated Composio project key.
-- `COMPOSIO_USER_ID`: exact Composio user/entity ID linked to the connected Instagram account.
+- `COMPOSIO_API_KEY`: a rotated Composio project key. Never commit it.
+- `COMPOSIO_USER_ID`: exact owner user ID shown in Composio for the connection.
+- `COMPOSIO_CONNECTED_ACCOUNT_ID`: the `ca_...` ID shown in Connected Accounts.
+- `COMPOSIO_AUTH_CONFIG_ID`: optional `ac_...` ID. Set only after verifying Tool Router compatibility.
 - `DASHBOARD_PASSWORD`: a long, unique password for the private dashboard.
 - `PORT`: optional, defaults to 3000.
 
@@ -49,18 +53,34 @@ Check the service:
 curl http://localhost:3000/api/health
 ```
 
-The draft validation endpoint requires the `x-dashboard-password` header. The Instagram tools endpoint also requires it.
+Authenticated, read-only diagnostics:
+
+```bash
+curl -H "x-dashboard-password: YOUR_PASSWORD" http://localhost:3000/api/instagram/connection
+curl -H "x-dashboard-password: YOUR_PASSWORD" http://localhost:3000/api/instagram/session
+curl -H "x-dashboard-password: YOUR_PASSWORD" http://localhost:3000/api/instagram/tools
+```
+
+The connection endpoint returns only non-secret metadata. It never returns OAuth access tokens.
+
+## Important: Composio user ownership
+
+Composio sessions only see connections in the same project and under the same `user_id`. The current dashboard connection was created under a `pg-test-...` user (visible in Composio > Users). For an initial local verification, `COMPOSIO_USER_ID` must match that exact user ID.
+
+For production, do not depend on a playground/test user. Use a stable application-owned ID (for example `bakeprice-social-prod`) and reconnect Instagram through a session created for that ID. A connected account's user ID cannot be changed after creation.
+
+If a dashboard-created auth config is not visible to sessions, check its Tool Router setting. Composio documents that dashboard-created auth configs may need `is_enabled_for_tool_router=true`.
 
 ## Instagram integration safety
 
-The connected Instagram account was created in Composio's dashboard. Before executing any action, confirm that `COMPOSIO_USER_ID` maps to that same connection and inspect the current input schemas for:
+Use the current, non-deprecated Instagram tools. The dashboard labels alone are not sufficient to infer their argument names. Before enabling publishing, inspect the live input schemas for:
 
 - `INSTAGRAM_POST_IG_USER_MEDIA`
 - `INSTAGRAM_PUBLISH_IG_USER_MEDIA`
 - `INSTAGRAM_CREATE_CAROUSEL_CONTAINER`
 
-The dashboard labels for the first two actions are not sufficient to infer their exact argument names. Do not use deprecated actions. Publishing must remain a two-step, approval-gated operation: create container, verify readiness, then publish only after explicit user approval.
+Publishing must remain approval-gated: create container, verify readiness, then publish only after explicit user approval. Do not expose a generic tool-execution route to the public internet.
 
 ## Deployment
 
-Deploy only after local verification. Configure all environment variables in the hosting provider's secret manager. Do not expose the Composio API key to browser code. Use HTTPS and a strong dashboard password.
+Deploy only after local verification. Configure all environment variables in the hosting provider's secret manager. Do not expose the Composio API key to browser code. Use HTTPS, access control, and a strong dashboard password.

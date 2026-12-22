@@ -1,3 +1,4 @@
+import { extractInstagramMediaItems } from "./instagram-normalize.js";
 import { Composio } from "@composio/core";
 
 let client: Composio | undefined;
@@ -247,6 +248,17 @@ export async function getInstagramOverview(
   if (!("ig_user_id" in mediaArgs) && !("user_id" in mediaArgs)) {
     throw new Error("Instagram profile response did not include a user ID required to read recent media.");
   }
-  const media = await getInstagramRecentMedia(mediaArgs);
-  return { profile, media, readOnly: true };
+  const rawMedia = await getInstagramRecentMedia(mediaArgs);
+  const mediaItems = extractInstagramMediaItems(rawMedia);
+  if (!mediaItems) {
+    const topLevelKeys =
+      rawMedia && typeof rawMedia === "object" && !Array.isArray(rawMedia)
+        ? Object.keys(rawMedia as Record<string, unknown>)
+        : [];
+    throw new Error(
+      `Instagram media response did not contain a recognized collection (top-level keys: ${topLevelKeys.join(", ") || "none"}).`,
+    );
+  }
+  // Normalize Composio's varying response envelopes for the dashboard/API.
+  return { profile, media: { data: mediaItems }, readOnly: true };
 }

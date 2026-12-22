@@ -129,7 +129,7 @@ async function main() {
   const discoveredUserId = findInstagramUserId(profileBody.profile);
   if (mediaRequired.includes("ig_user_id") && !("ig_user_id" in mediaArgs)) {
     if (!discoveredUserId) {
-      fail("The profile was read, but its response did not expose an Instagram user ID. Set INSTAGRAM_MEDIA_ARGUMENTS_JSON={\\"ig_user_id\\":\\"YOUR_INSTAGRAM_USER_ID\\"} in .env.");
+      fail(`The profile was read, but its response did not expose an Instagram user ID. Set INSTAGRAM_MEDIA_ARGUMENTS_JSON={"ig_user_id":"YOUR_INSTAGRAM_USER_ID"} in .env.`);
     }
     mediaArgs.ig_user_id = discoveredUserId;
   }

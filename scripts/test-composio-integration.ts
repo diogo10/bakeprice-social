@@ -30,6 +30,18 @@ function collectToolNames(value: unknown, found = new Set<string>()): string[] {
   }
 
   const record = value as Record<string, unknown>;
+
+  // Composio search responses expose suggested tools in these slug arrays,
+  // rather than as objects with a "name" or "slug" property.
+  for (const key of ["primaryToolSlugs", "relatedToolSlugs"]) {
+    const candidates = record[key];
+    if (!Array.isArray(candidates)) continue;
+    for (const candidate of candidates) {
+      if (typeof candidate === "string" && candidate.trim().length > 0 && candidate.length < 180) {
+        found.add(candidate.trim());
+      }
+    }
+  }
   for (const key of ["slug", "toolSlug", "tool_slug", "name", "toolName", "tool_name", "action"]) {
     const candidate = record[key];
     if (typeof candidate !== "string" || candidate.length > 180) continue;

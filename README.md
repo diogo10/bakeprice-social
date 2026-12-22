@@ -218,3 +218,16 @@ Workflow endpoints (all require `x-dashboard-password`):
 Approval is not publication. No endpoint in this workflow publishes, schedules, edits or deletes Instagram content. Approved drafts are locked against further edits; a rejected draft can be edited, which returns it to draft status.
 
 Run unit/API tests with `npm test`. For the live local workflow integration check, start `npm run dev` and run `npm run test:integration:editorial-sqlite`. It writes a small number of test drafts to the configured local database; use a dedicated test database path if you do not want those records in your working database.
+
+
+### Bilingual editorial workflow (Portugal + Brazil)
+
+Run the end-to-end local integration test with the dashboard server running:
+
+```bash
+npm run test:integration:editorial-markets
+```
+
+The test generates the five-slot calendar and localized caption drafts for both PT and BR, saves them to the configured SQLite database, verifies market-filter isolation, edits a caption, checks revision history, records approval and rejection, and confirms approved drafts remain locked with `publicationEnabled=false`. It uses unique integration IDs and calls only local editorial API routes. It never invokes Instagram write tools or publishes content. Test records remain in the local database; use a dedicated `BAKEPRICE_DATABASE_PATH` when you want a clean test database.
+
+SQLite unit tests cover market isolation, duplicate-save idempotency, persistence across database reopen, revision history, approval locks, rejection/rework, and the invariant that approval never enables publication. They run as part of `npm test` and do not require Composio credentials.

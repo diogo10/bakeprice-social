@@ -18,7 +18,7 @@ const campaignId = "bakeprice-comeback-pt-2026-12";
 const imagePath = "data/instagram/comeback/bakeprice-comeback-instagram.jpg";
 const imageUrl = "https://raw.githubusercontent.com/diogo10/bakeprice-social/main/data/instagram/comeback/bakeprice-comeback-instagram.jpg";
 const editorialStore = createSqliteEditorialStore(process.env.BAKEPRICE_DATABASE_PATH ?? "data/bakeprice-editorial.sqlite");
-const caption = [
+let caption = [
   "O BakePrice está de volta. E os teus lucros também. 💗",
   "",
   "Saber quanto custa produzir é o primeiro passo para definir preços com confiança.",
@@ -88,6 +88,7 @@ async function main() {
     id: campaignId, market: "PT", channel: "feed", format: "single_image",
     caption, imagePath, imageUrl,
   });
+  caption = campaign.caption;
   if (campaign.status === "published") {
     throw new Error("Esta campanha já está marcada como publicada na base de dados SQLite. Não será repetida.");
   }

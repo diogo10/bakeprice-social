@@ -7,10 +7,11 @@ dist/
 *.log
 
 # Runtime analytics snapshots (local aggregate history)
-data/
+data/instagram-weekly-snapshots.json
 
-# Local SQLite database and SQLite sidecar files
-data/*.sqlite
-data/*.sqlite-*
-data/*.db
-data/*.db-*
+# Keep the editorial database and approved campaign assets in version control.
+# Never commit SQLite transient sidecar files.
+data/*.sqlite-wal
+data/*.sqlite-shm
+data/*.db-wal
+data/*.db-shm

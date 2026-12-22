@@ -20,7 +20,8 @@
     "test:integration:analytics": "tsx scripts/test-instagram-analytics-integration.ts",
     "test:integration:recommendations": "tsx scripts/test-instagram-recommendations-integration.ts",
     "test:integration:insights": "tsx scripts/test-instagram-insights-integration.ts",
-    "test:integration:editorial": "tsx scripts/test-editorial-integration.ts"
+    "test:integration:editorial": "tsx scripts/test-editorial-integration.ts",
+    "test:integration:editorial-sqlite": "tsx scripts/test-editorial-sqlite-integration.ts"
   },
   "dependencies": {
     "@composio/core": "0.36.0",

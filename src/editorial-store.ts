@@ -56,9 +56,10 @@ export function createSqliteEditorialStore(filePath = process.env.BAKEPRICE_DATA
   const now = () => new Date().toISOString();
   return {
     saveDrafts(drafts) {
-      const insert = db.prepare(`INSERT OR IGNORE INTO editorial_drafts
+      const insert = db.prepare(`INSERT INTO editorial_drafts
         (id,market,week,date,channel,format,theme,caption,status,created_at,updated_at)
-        VALUES (@id,@market,@week,@date,@channel,@format,@theme,@caption,'draft',@now,@now)`);
+        VALUES (@id,@market,@week,@date,@channel,@format,@theme,@caption,'draft',@now,@now)
+        ON CONFLICT(id) DO NOTHING`);
       db.exec("BEGIN IMMEDIATE");
       try {
         for (const draft of drafts) {
@@ -107,9 +108,14 @@ export function createSqliteEditorialStore(filePath = process.env.BAKEPRICE_DATA
       return mapDraft(selectDraft.get(id));
     },
     history(id) {
-      const revisions = db.prepare("SELECT id,draft_id AS draftId,'edited' AS action,NULL AS note,created_at AS createdAt,previous_caption AS previousCaption,new_caption AS newCaption FROM editorial_revisions WHERE draft_id=?").all(id) as EditorialEvent[];
-      const events = db.prepare("SELECT id,draft_id AS draftId,action,note,created_at AS createdAt FROM editorial_events WHERE draft_id=?").all(id) as EditorialEvent[];
-      return [...events, ...revisions].sort((a,b) => a.createdAt.localeCompare(b.createdAt) || a.id-b.id);
+      const events = db.prepare("SELECT id,draft_id AS draftId,action,note,created_at AS createdAt FROM editorial_events WHERE draft_id=? ORDER BY id").all(id) as EditorialEvent[];
+      const revisions = db.prepare("SELECT previous_caption AS previousCaption,new_caption AS newCaption FROM editorial_revisions WHERE draft_id=? ORDER BY id").all(id) as Array<Pick<EditorialEvent, "previousCaption" | "newCaption">>;
+      let revisionIndex = 0;
+      return events.map((item) => {
+        if (item.action !== "edited") return item;
+        const revision = revisions[revisionIndex++];
+        return revision ? { ...item, ...revision } : item;
+      });
     },
     close() { db.close(); },
   };

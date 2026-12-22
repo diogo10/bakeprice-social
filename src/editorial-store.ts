@@ -1,5 +1,5 @@
 import Database from "better-sqlite3";
-import { mkdir } from "node:fs/promises";
+import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 
 export type DraftStatus = "draft" | "approved" | "rejected";
@@ -29,7 +29,7 @@ function mapDraft(row: any): EditorialDraftRecord {
 }
 
 export function createSqliteEditorialStore(filePath = process.env.BAKEPRICE_DATABASE_PATH ?? "data/bakeprice-editorial.sqlite"): EditorialStore {
-  if (filePath !== ":memory:") mkdir(dirname(filePath), { recursive: true }).catch((error) => { throw error; });
+  if (filePath !== ":memory:") mkdirSync(dirname(filePath), { recursive: true });
   const db = new Database(filePath);
   db.pragma("journal_mode = WAL");
   db.pragma("foreign_keys = ON");

@@ -5,7 +5,7 @@ import type { Server } from "node:http";
 import { createApp, type InstagramServices } from "../src/app.js";
 
 const PASSWORD = "unit-test-dashboard-secret";
-const calls = { connection: 0, session: 0, tools: 0, schemas: 0 };
+const calls = { connection: 0, session: 0, tools: 0, schemas: 0, profile: 0, media: 0 };
 
 const fakeServices: InstagramServices = {
   async getInstagramConnectionDiagnostics() {
@@ -30,6 +30,14 @@ const fakeServices: InstagramServices = {
       { toolSlug: "INSTAGRAM_GET_USER_INFO", inputSchema: { type: "object" } },
       { toolSlug: "INSTAGRAM_GET_IG_USER_MEDIA", inputSchema: { type: "object" } },
     ];
+  },
+  async getInstagramProfile(arguments_) {
+    calls.profile += 1;
+    return { username: "bakepriceofficial", ...arguments_ };
+  },
+  async getInstagramRecentMedia(arguments_) {
+    calls.media += 1;
+    return { data: [{ id: "media_1", caption: "BakePrice" }], ...arguments_ };
   },
 };
 
@@ -140,6 +148,61 @@ describe("BakePrice Social API", () => {
     assert.equal(body.schemas[0].toolSlug, "INSTAGRAM_GET_USER_INFO");
     assert.match(body.message, /no Instagram tool was executed/i);
     assert.equal(calls.schemas, 1);
+  });
+
+  it("reads the authenticated Instagram profile through the read-only service", async () => {
+    const base = await startServer();
+    const response = await authenticatedFetch(`${base}/api/instagram/profile/read`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ fields: "username,followers_count" }),
+    });
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.ok, true);
+    assert.equal(body.readOnly, true);
+    assert.equal(body.profile.username, "bakepriceofficial");
+    assert.equal(body.profile.fields, "username,followers_count");
+    assert.equal(calls.profile, 1);
+  });
+
+  it("reads recent Instagram media through the read-only service", async () => {
+    const base = await startServer();
+    const response = await authenticatedFetch(`${base}/api/instagram/media/read`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ limit: 10 }),
+    });
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.ok, true);
+    assert.equal(body.readOnly, true);
+    assert.equal(body.media.data[0].id, "media_1");
+    assert.equal(body.media.limit, 10);
+    assert.equal(calls.media, 1);
+  });
+
+  it("rejects unauthenticated Instagram profile and media reads", async () => {
+    const base = await startServer();
+    const profile = await fetch(`${base}/api/instagram/profile/read`, { method: "POST" });
+    const media = await fetch(`${base}/api/instagram/media/read`, { method: "POST" });
+    assert.equal(profile.status, 401);
+    assert.equal(media.status, 401);
+    assert.equal(calls.profile, 0);
+    assert.equal(calls.media, 0);
+  });
+
+  it("returns gateway errors when Instagram read calls fail", async () => {
+    const failingServices: InstagramServices = {
+      ...fakeServices,
+      async getInstagramProfile() { throw new Error("Profile read failed"); },
+      async getInstagramRecentMedia() { throw new Error("Media read failed"); },
+    };
+    const base = await startServer(PASSWORD, failingServices);
+    const profile = await authenticatedFetch(`${base}/api/instagram/profile/read`, { method: "POST" });
+    const media = await authenticatedFetch(`${base}/api/instagram/media/read`, { method: "POST" });
+    assert.equal(profile.status, 502);
+    assert.equal(media.status, 502);
   });
 
   it("protects the Instagram read-tools schema endpoint", async () => {

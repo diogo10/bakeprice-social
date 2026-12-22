@@ -344,6 +344,7 @@ describe("BakePrice Social API", () => {
 
   it("returns authenticated read-only content recommendations for Portugal", async () => {
     const base = await startServer();
+    const overviewCallsBefore = calls.overview;
     const response = await authenticatedFetch(`${base}/api/instagram/recommendations?market=PT`);
     const body = await response.json();
     assert.equal(response.status, 200);
@@ -351,7 +352,7 @@ describe("BakePrice Social API", () => {
     assert.equal(body.readOnly, true);
     assert.equal(body.recommendations.market, "PT");
     assert.equal(body.recommendations.recommendations.length, 4);
-    assert.equal(calls.overview, 1);
+    assert.equal(calls.overview - overviewCallsBefore, 1);
   });
 
   it("rejects unauthenticated recommendations without reading Instagram", async () => {

@@ -76,9 +76,9 @@ export function createSqliteEditorialStore(filePath = process.env.BAKEPRICE_DATA
     listDrafts(filters = {}) {
       let rows: DraftRow[];
       if (filters.market && filters.week) rows = db.prepare("SELECT id,market,week,date,channel,format,theme,caption,status,created_at AS createdAt,updated_at AS updatedAt FROM editorial_drafts WHERE market=? AND week=? ORDER BY date,id").all(filters.market, filters.week) as DraftRow[];
-      else if (filters.market) rows = db.prepare("SELECT id,market,week,date,channel,format,theme,caption,status,created_at AS createdAt,updated_at AS updatedAt FROM editorial_drafts WHERE market=? ORDER BY week DESC,date").all(filters.market) as DraftRow[];
+      else if (filters.market) rows = db.prepare("SELECT id,market,week,date,channel,format,theme,caption,status,created_at AS createdAt,updated_at AS updatedAt FROM editorial_drafts WHERE market=? ORDER BY week DESC,date,id").all(filters.market) as DraftRow[];
       else if (filters.week) rows = db.prepare("SELECT id,market,week,date,channel,format,theme,caption,status,created_at AS createdAt,updated_at AS updatedAt FROM editorial_drafts WHERE week=? ORDER BY date,id").all(filters.week) as DraftRow[];
-      else rows = db.prepare("SELECT id,market,week,date,channel,format,theme,caption,status,created_at AS createdAt,updated_at AS updatedAt FROM editorial_drafts ORDER BY week DESC,date").all() as DraftRow[];
+      else rows = db.prepare("SELECT id,market,week,date,channel,format,theme,caption,status,created_at AS createdAt,updated_at AS updatedAt FROM editorial_drafts ORDER BY week DESC,date,id").all() as DraftRow[];
       return rows.map(mapDraft);
     },
     getDraft(id) { const row = selectDraft.get(id); return row ? mapDraft(row) : null; },

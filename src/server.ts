@@ -6,6 +6,7 @@ import {
   getInstagramReadToolSchemas,
   getInstagramProfile,
   getInstagramRecentMedia,
+  getInstagramOverview,
 } from "./composio.js";
 import { createApp } from "./app.js";
 
@@ -18,6 +19,7 @@ const app = createApp({
   getInstagramReadToolSchemas,
   getInstagramProfile,
   getInstagramRecentMedia,
+  getInstagramOverview,
 });
 
 app.listen(port, () => {

@@ -30,28 +30,57 @@ function collectToolNames(value: unknown, found = new Set<string>()): string[] {
   }
 
   const record = value as Record<string, unknown>;
-  for (const key of ["slug", "toolSlug", "tool_slug", "name"]) {
+  for (const key of ["slug", "toolSlug", "tool_slug", "name", "toolName", "tool_name", "action"]) {
     const candidate = record[key];
-    if (
-      typeof candidate === "string" &&
-      /instagram/i.test(candidate) &&
-      candidate.length < 180
-    ) {
-      found.add(candidate);
+    if (typeof candidate !== "string" || candidate.length > 180) continue;
+
+    const normalized = candidate.trim();
+    const looksLikeToolName =
+      /(?:instagram|profile|media|insight|account|user)/i.test(normalized) ||
+      /^[A-Z0-9]+(?:_[A-Z0-9]+)+$/.test(normalized);
+
+    if (normalized && normalized.toLowerCase() !== "instagram" && looksLikeToolName) {
+      found.add(normalized);
     }
   }
 
   for (const [key, child] of Object.entries(record)) {
-    if (/schema|input|output|description|documentation/i.test(key)) continue;
+    if (/schema|input|output|description|documentation|credential|token|secret/i.test(key)) continue;
     collectToolNames(child, found);
   }
 
   return [...found];
 }
 
+/**
+ * Describe only the response structure when name extraction fails.
+ * Values are deliberately omitted so credentials and account data cannot leak.
+ */
+function describeResponseShape(value: unknown, depth = 0): string[] {
+  if (depth > 4 || value === null || typeof value !== "object") {
+    return [depth > 4 ? "…" : typeof value];
+  }
+
+  if (Array.isArray(value)) {
+    const first = value[0];
+    return [
+      `array(length=${value.length})`,
+      ...(first === undefined ? [] : describeResponseShape(first, depth + 1)),
+    ];
+  }
+
+  const entries = Object.entries(value as Record<string, unknown>);
+  const lines = [`object(keys=${entries.map(([key]) => key).slice(0, 25).join(",") || "none"})`];
+  for (const [key, child] of entries.slice(0, 12)) {
+    if (/schema|input|output|description|documentation|credential|token|secret/i.test(key)) continue;
+    lines.push(`${key}: ${describeResponseShape(child, depth + 1).join(" ")}`);
+  }
+  return lines;
+}
+
 async function main() {
-  console.log("\\nBakePrice Social — Composio integration checks");
-  console.log("Read-only checks only. No Instagram media will be created or published.\\n");
+  console.log("\nBakePrice Social — Composio integration checks");
+  console.log("Read-only checks only. No Instagram media will be created or published.\n");
 
   try {
     requiredEnv("COMPOSIO_API_KEY");
@@ -110,8 +139,8 @@ async function main() {
     );
 
     const readTools = names.filter((name) => /profile|media|insight|account/i.test(name));
-    console.log("\\nDiscovered Instagram tools:");
-    if (names.length === 0) console.log("- No tool names could be extracted from the response.");
+    console.log("\nDiscovered Instagram tools:");
+    if (names.length === 0) {\n      console.log("- No tool names could be extracted. Safe response structure (keys/types only):");\n      for (const line of describeResponseShape(tools)) console.log(`  ${line}`);\n    }
     for (const name of names.slice(0, 30)) console.log(`- ${name}`);
     if (readTools.length > 0) {
       console.log(`\\nPotential profile/media/insights tools: ${readTools.length}`);

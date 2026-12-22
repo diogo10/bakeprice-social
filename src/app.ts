@@ -5,6 +5,7 @@ import { buildInstagramAnalytics } from "./instagram-analytics.js";
 import { buildInstagramPerformanceComparison, compareWeeklySnapshots, createFileSnapshotStore, createWeeklySnapshot, type SnapshotStore } from "./instagram-insights.js";
 import { buildInstagramContentRecommendations, type ContentMarket } from "./instagram-recommendations.js";
 import { createEditorialRouter } from "./editorial-routes.js";
+import { createSqliteEditorialStore, type EditorialStore } from "./editorial-store.js";
 
 export interface InstagramServices {
   getInstagramConnectionDiagnostics: () => Promise<unknown>;
@@ -29,6 +30,7 @@ export function createApp(
   services: InstagramServices,
   dashboardPassword = process.env.DASHBOARD_PASSWORD,
   snapshotStore: SnapshotStore = createFileSnapshotStore(),
+  editorialStore: EditorialStore = createSqliteEditorialStore(),
 ) {
   const app = express();
 
@@ -296,7 +298,7 @@ export function createApp(
     });
   });
 
-  app.use(createEditorialRouter(services, dashboardPassword));
+  app.use(createEditorialRouter(services, dashboardPassword, editorialStore));
 
   return app;
 }

@@ -125,7 +125,7 @@ export function createApp(
     "/api/instagram/profile/read",
     requireDashboardPassword,
     async (req, res) => {
-      const parsed = instagramReadArgumentsSchema.safeParse(req.body ?? {});
+      const parsed = instagramReadArgumentsSchema.safeParse(req.body?.arguments ?? {});
       if (!parsed.success) {
         res.status(400).json({ ok: false, error: "Invalid tool arguments." });
         return;
@@ -143,7 +143,7 @@ export function createApp(
     "/api/instagram/media/read",
     requireDashboardPassword,
     async (req, res) => {
-      const parsed = instagramReadArgumentsSchema.safeParse(req.body ?? {});
+      const parsed = instagramReadArgumentsSchema.safeParse(req.body?.arguments ?? {});
       if (!parsed.success) {
         res.status(400).json({ ok: false, error: "Invalid tool arguments." });
         return;

@@ -46,6 +46,12 @@ async function main() {
   )) {
     fail("Analytics payload contains invalid interaction totals.");
   }
+  if (!Number.isInteger(analytics.measuredPostCount) || analytics.measuredPostCount < 0 || analytics.measuredPostCount > analytics.postCount) {
+    fail("Analytics payload contains an invalid measured-post count.");
+  }
+  if (!("metricsCoveragePercent" in analytics) || (analytics.metricsCoveragePercent !== null && (typeof analytics.metricsCoveragePercent !== "number" || analytics.metricsCoveragePercent < 0 || analytics.metricsCoveragePercent > 100))) {
+    fail("Analytics payload contains an invalid metrics-coverage percentage.");
+  }
   if (!analytics.averages || !("interactionsPerMeasuredPost" in analytics.averages)) {
     fail("Analytics payload is missing average interaction metrics.");
   }
@@ -59,6 +65,10 @@ async function main() {
   console.log("[PASS] Authenticated analytics endpoint responded.");
   console.log("[PASS] Read-only source and safety markers confirmed.");
   console.log(`[PASS] Analytics calculated for ${analytics.postCount} recent post(s).`);
+  console.log(`[PASS] Metrics coverage: ${analytics.measuredPostCount}/${analytics.postCount} posts (${analytics.metricsCoveragePercent === null ? "not available" : `${analytics.metricsCoveragePercent.toFixed(1)}%`}).`);
+  if (analytics.postCount > 0 && analytics.measuredPostCount === 0) {
+    console.log("[WARN] Instagram returned no per-post like/comment counts. Check the live media-tool schema and permissions; analytics will not treat missing values as zero.");
+  }
   console.log("[PASS] Interaction totals, averages, top posts and media-type breakdown received.");
   console.log("[PASS] Analytics limitations are disclosed.");
   console.log("\nResult: live Instagram analytics integration passed.");

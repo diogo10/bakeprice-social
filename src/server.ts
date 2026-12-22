@@ -30,7 +30,7 @@ editorialStore.saveCampaign({
     "Conhece o BakePrice em bakeprice.com",
     "",
     "#BakePrice #Pastelaria #Confeitaria #GestãoDeCustos #Precificação #Empreendedorismo #NegócioDePastelaria",
-  ].join("\\n"),
+  ].join("\n"),
   imagePath: "data/instagram/comeback/bakeprice-comeback-instagram.jpg",
   imageUrl: "https://raw.githubusercontent.com/diogo10/bakeprice-social/main/data/instagram/comeback/bakeprice-comeback-instagram.jpg",
 });

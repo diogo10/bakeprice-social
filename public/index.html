@@ -40,14 +40,4 @@
   </section>
   <section class="panel"><h2>Próximas etapas</h2><p class="muted">1. Confirmar o identificador Composio associado à conta Instagram.<br>2. Ler os schemas atuais das ferramentas de criação e publicação.<br>3. Implementar aprovação explícita e publicação com registo do resultado.</p></section>
 </main>
-<script>
-document.querySelector("#draft").addEventListener("submit",async event=>{
-  event.preventDefault();
-  const result=document.querySelector("#result");
-  result.hidden=false;result.textContent="A validar…";
-  try{
-    const response=await fetch("/api/drafts/validate",{method:"POST",headers:{"content-type":"application/json","x-dashboard-password":document.querySelector("#password").value},body:JSON.stringify({market:document.querySelector("#market").value,format:document.querySelector("#format").value,mediaUrl:document.querySelector("#media").value,caption:document.querySelector("#caption").value})});
-    const data=await response.json();result.textContent=JSON.stringify(data,null,2);
-  }catch{result.textContent="Não foi possível contactar o servidor."}
-});
-</script></body></html>
+<script src="/app.js" defer></script></body></html>

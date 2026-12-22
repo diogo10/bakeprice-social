@@ -270,7 +270,7 @@ export async function getInstagramOverview(
   };
   const profile = await getInstagramProfile(profileRequest);
   const userId = findInstagramUserId(profile);
-  const mediaArgs = { ...mediaRequest };
+  const mediaArgs: Record<string, unknown> = { ...mediaRequest };
   if (!("ig_user_id" in mediaArgs) && userId) {
     mediaArgs.ig_user_id = userId;
   }

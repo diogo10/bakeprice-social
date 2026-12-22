@@ -10,7 +10,7 @@ async function main() {
   const planResponse = await fetch(`${baseUrl}/api/editorial/plan?market=PT`, { headers });
   assert.equal(planResponse.status, 200);
   const plan = await planResponse.json() as any;
-  const saveResponse = await fetch(`${baseUrl}/api/editorial/drafts`, { method:"POST", headers, body:JSON.stringify({ drafts:plan.plan.drafts, week:plan.plan.week, market:"PT" }) });
+  const runId = Date.now();\n  const isolatedDrafts = plan.plan.drafts.map((draft:any, index:number) => ({...draft, id:`${plan.plan.week}-integration-${runId}-${index + 1}`}));\n  const saveResponse = await fetch(`${baseUrl}/api/editorial/drafts`, { method:"POST", headers, body:JSON.stringify({ drafts:isolatedDrafts, week:plan.plan.week, market:"PT" }) });
   assert.equal(saveResponse.status, 201);
   const saved = await saveResponse.json() as any;
   assert.equal(saved.drafts.length, 5);

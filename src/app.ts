@@ -2,6 +2,7 @@ import express from "express";
 import helmet from "helmet";
 import { z } from "zod";
 import { buildInstagramAnalytics } from "./instagram-analytics.js";
+import { buildInstagramContentRecommendations, type ContentMarket } from "./instagram-recommendations.js";
 
 export interface InstagramServices {
   getInstagramConnectionDiagnostics: () => Promise<unknown>;
@@ -185,6 +186,31 @@ export function createApp(
         }
         const analytics = buildInstagramAnalytics(data.profile, data.media.data);
         res.json({ ok: true, readOnly: true, analytics });
+      } catch (error) {
+        res.status(502).json({ ok: false, error: safeErrorMessage(error) });
+      }
+    },
+  );
+
+  app.get(
+    "/api/instagram/recommendations",
+    requireDashboardPassword,
+    async (req, res) => {
+      const marketValue = req.query.market ?? "PT";
+      if (marketValue !== "PT" && marketValue !== "BR") {
+        res.status(400).json({ ok: false, error: "Market must be PT or BR." });
+        return;
+      }
+      try {
+        const overview = await services.getInstagramOverview({}, {});
+        const data = overview as { profile?: unknown; media?: { data?: unknown } };
+        if (!data?.profile || !Array.isArray(data.media?.data)) {
+          res.status(502).json({ ok: false, error: "Instagram overview did not contain a profile and media collection." });
+          return;
+        }
+        const analytics = buildInstagramAnalytics(data.profile, data.media.data);
+        const recommendations = buildInstagramContentRecommendations(analytics, marketValue as ContentMarket);
+        res.json({ ok: true, readOnly: true, recommendations });
       } catch (error) {
         res.status(502).json({ ok: false, error: safeErrorMessage(error) });
       }

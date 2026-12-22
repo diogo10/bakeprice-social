@@ -140,10 +140,13 @@ async function main() {
 
     const readTools = names.filter((name) => /profile|media|insight|account/i.test(name));
     console.log("\nDiscovered Instagram tools:");
-    if (names.length === 0) {\n      console.log("- No tool names could be extracted. Safe response structure (keys/types only):");\n      for (const line of describeResponseShape(tools)) console.log(`  ${line}`);\n    }
+    if (names.length === 0) {
+      console.log("- No tool names could be extracted. Safe response structure (keys/types only):");
+      for (const line of describeResponseShape(tools)) console.log(`  ${line}`);
+    }
     for (const name of names.slice(0, 30)) console.log(`- ${name}`);
     if (readTools.length > 0) {
-      console.log(`\\nPotential profile/media/insights tools: ${readTools.length}`);
+      console.log(`\nPotential profile/media/insights tools: ${readTools.length}`);
     }
 
   } catch (error) {
@@ -153,7 +156,7 @@ async function main() {
 
   const passed = checks.filter((check) => check.ok).length;
   const failed = checks.length - passed;
-  console.log(`\\nResult: ${passed}/${checks.length} checks passed; ${failed} failed.`);
+  console.log(`\nResult: ${passed}/${checks.length} checks passed; ${failed} failed.`);
   console.log("Safety: this script performs read-only Composio requests; it does not execute Instagram actions.");
 
   if (failed > 0) process.exitCode = 1;

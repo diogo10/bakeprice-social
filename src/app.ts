@@ -9,6 +9,7 @@ export interface InstagramServices {
   getInstagramReadToolSchemas: () => Promise<unknown>;
   getInstagramProfile: (arguments_: Record<string, unknown>) => Promise<unknown>;
   getInstagramRecentMedia: (arguments_: Record<string, unknown>) => Promise<unknown>;
+  getInstagramOverview: (profileArguments: Record<string, unknown>, mediaArguments: Record<string, unknown>) => Promise<unknown>;
 }
 
 const instagramReadArgumentsSchema = z.record(z.string(), z.unknown()).default({});
@@ -151,6 +152,19 @@ export function createApp(
       try {
         const media = await services.getInstagramRecentMedia(parsed.data);
         res.json({ ok: true, readOnly: true, media });
+      } catch (error) {
+        res.status(502).json({ ok: false, error: safeErrorMessage(error) });
+      }
+    },
+  );
+
+  app.get(
+    "/api/instagram/overview",
+    requireDashboardPassword,
+    async (_req, res) => {
+      try {
+        const overview = await services.getInstagramOverview({}, {});
+        res.json({ ok: true, readOnly: true, overview });
       } catch (error) {
         res.status(502).json({ ok: false, error: safeErrorMessage(error) });
       }

@@ -53,6 +53,14 @@ Run the live, read-only Composio integration checks:
 npm run test:integration
 ```
 
+Run the live integration test for the authenticated schema endpoint (start `npm run dev` in another terminal first):
+
+```bash
+npm run test:integration:schemas
+```
+
+This command calls `GET /api/instagram/read-tools/schemas` on `http://localhost:3000` by default, using `DASHBOARD_PASSWORD` from the local `.env`. Set `BAKEPRICE_API_URL` if the server runs at another URL. It verifies authentication, the read-only response marker, both expected tool slugs, and that each has an input schema. It performs schema discovery only; it does not read Instagram profile/media data or publish anything.
+
 This command requires the local `.env` values `COMPOSIO_API_KEY`, `COMPOSIO_USER_ID`, and `COMPOSIO_CONNECTED_ACCOUNT_ID`. It checks that the connected account exists and is active, that the Composio session can see the Instagram connection, that the session account matches the configured account when the SDK returns its ID, and that Instagram tools can be discovered.
 
 The integration check makes read-only Comapio API requests (account lookup, session/toolkit inspection, and tool discovery). It does not execute Instagram tools, create media containers, or publish posts. A failed check exits with code 1.

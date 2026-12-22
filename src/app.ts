@@ -6,6 +6,7 @@ export interface InstagramServices {
   getInstagramConnectionDiagnostics: () => Promise<unknown>;
   getInstagramSessionStatus: () => Promise<unknown>;
   listInstagramTools: () => Promise<unknown>;
+  getInstagramReadToolSchemas: () => Promise<unknown>;
 }
 
 export const draftSchema = z.object({
@@ -92,6 +93,24 @@ export function createApp(
       try {
         const tools = await services.listInstagramTools();
         res.json({ ok: true, tools });
+      } catch (error) {
+        res.status(502).json({ ok: false, error: safeErrorMessage(error) });
+      }
+    },
+  );
+
+  app.get(
+    "/api/instagram/read-tools/schemas",
+    requireDashboardPassword,
+    async (_req, res) => {
+      try {
+        const schemas = await services.getInstagramReadToolSchemas();
+        res.json({
+          ok: true,
+          readOnly: true,
+          schemas,
+          message: "Input schemas only; no Instagram tool was executed.",
+        });
       } catch (error) {
         res.status(502).json({ ok: false, error: safeErrorMessage(error) });
       }

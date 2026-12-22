@@ -2,6 +2,7 @@ import express from "express";
 import helmet from "helmet";
 import { z } from "zod";
 import { buildInstagramAnalytics } from "./instagram-analytics.js";
+import { buildInstagramPerformanceComparison, compareWeeklySnapshots, createFileSnapshotStore, createWeeklySnapshot, type SnapshotStore } from "./instagram-insights.js";
 import { buildInstagramContentRecommendations, type ContentMarket } from "./instagram-recommendations.js";
 
 export interface InstagramServices {
@@ -26,6 +27,7 @@ export const draftSchema = z.object({
 export function createApp(
   services: InstagramServices,
   dashboardPassword = process.env.DASHBOARD_PASSWORD,
+  snapshotStore: SnapshotStore = createFileSnapshotStore(),
 ) {
   const app = express();
 
@@ -188,6 +190,63 @@ export function createApp(
         res.json({ ok: true, readOnly: true, analytics });
       } catch (error) {
         res.status(502).json({ ok: false, error: safeErrorMessage(error) });
+      }
+    },
+  );
+
+  app.get(
+    "/api/instagram/performance-comparison",
+    requireDashboardPassword,
+    async (_req, res) => {
+      try {
+        const overview = await services.getInstagramOverview({}, {});
+        const data = overview as { profile?: unknown; media?: { data?: unknown } };
+        if (!data?.profile || !Array.isArray(data.media?.data)) {
+          res.status(502).json({ ok: false, error: "Instagram overview did not contain a profile and media collection." });
+          return;
+        }
+        const comparison = buildInstagramPerformanceComparison(data.media.data);
+        res.json({ ok: true, readOnly: true, comparison });
+      } catch (error) {
+        res.status(502).json({ ok: false, error: safeErrorMessage(error) });
+      }
+    },
+  );
+
+  app.get(
+    "/api/instagram/snapshots",
+    requireDashboardPassword,
+    async (_req, res) => {
+      try {
+        const history = compareWeeklySnapshots(await snapshotStore.list());
+        res.json({ ok: true, readOnly: true, history });
+      } catch (error) {
+        res.status(500).json({ ok: false, error: safeErrorMessage(error) });
+      }
+    },
+  );
+
+  app.post(
+    "/api/instagram/snapshots/capture",
+    requireDashboardPassword,
+    async (_req, res) => {
+      try {
+        const overview = await services.getInstagramOverview({}, {});
+        const data = overview as { profile?: unknown; media?: { data?: unknown } };
+        if (!data?.profile || !Array.isArray(data.media?.data)) {
+          res.status(502).json({ ok: false, error: "Instagram overview did not contain a profile and media collection." });
+          return;
+        }
+        const analytics = buildInstagramAnalytics(data.profile, data.media.data);
+        const comparison = buildInstagramPerformanceComparison(data.media.data);
+        const saved = await snapshotStore.save(createWeeklySnapshot(analytics, comparison));
+        res.status(saved.created ? 201 : 200).json({
+          ok: true, readOnly: true, created: saved.created,
+          message: saved.created ? "Weekly snapshot saved." : "A snapshot already exists for this ISO week.",
+          snapshot: saved.snapshot,
+        });
+      } catch (error) {
+        res.status(500).json({ ok: false, error: safeErrorMessage(error) });
       }
     },
   );

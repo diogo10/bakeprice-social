@@ -1,0 +1,274 @@
+# BakePrice Social — Changelog e registo do projeto
+
+> Documento de referência do projeto. Atualizar este ficheiro sempre que houver alterações relevantes ao código, integrações, campanhas, decisões técnicas ou estado de publicação.
+>
+> Última atualização: 2026-12-23  
+> Repositório: https://github.com/diogo10/bakeprice-social  
+> Branch principal: `main`
+
+## 1. Objetivo do projeto
+
+Construir uma ferramenta privada para planear, preparar, analisar e publicar conteúdos do Instagram da BakePrice, com foco nos mercados de Portugal (PT) e Brasil (BR).
+
+Objetivos de negócio:
+- Reativar a aplicação BakePrice e a presença no Instagram.
+- Recuperar antigos utilizadores e adquirir novos utilizadores/subscritores.
+- Criar uma comunidade em torno da gestão de custos, fichas técnicas, preços e rentabilidade na pastelaria/confeitaria e produção alimentar.
+- Reduzir trabalho manual na preparação e publicação de conteúdos.
+
+Conta Instagram alvo: `@bakepriceofficial`.
+
+Site: https://www.bakeprice.com  
+App Flutter: https://github.com/diogo10/hellopricing-flutter  
+Website: https://github.com/diogo10/hellojussy-bakepricewebsite  
+Automação social: https://github.com/diogo10/bakeprice-social
+
+## 2. Princípios e decisões
+
+- Manter a identidade visual existente da BakePrice.
+- Preferir ferramentas e infraestrutura gratuitas ou de baixo custo.
+- O utilizador pretende publicar através de um único comando de terminal, idealmente `npm run post:instagram`.
+- Publicações reais são operações de escrita e têm de exigir confirmação explícita, digitando exatamente `PUBLICAR`.
+- Não considerar uma campanha publicada apenas porque foi criado um content container. Confirmar a resposta final de publicação e guardar o ID/permalink.
+- Nunca expor, colocar no Git ou pedir no chat passwords, API keys, tokens OAuth ou outros segredos.
+- Não afirmar que uma publicação foi feita sem confirmação explícita da API.
+- Testes de leitura/descoberta não provam que a publicação real funciona.
+- Não repetir automaticamente uma publicação quando o resultado for ambíguo: primeiro verificar o estado no Instagram para evitar duplicados.
+
+## 3. Funcionalidades BakePrice comunicadas para conteúdos
+
+A app BakePrice inclui ou pretende destacar:
+- Fichas técnicas e receitas.
+- Cadastro de ingredientes/insumos reutilizáveis.
+- Cálculo de custos e recálculo quando os custos dos insumos mudam.
+- Precificação, margens e markup.
+- Inclusão de despesas, impostos, salário e objetivos.
+- Histórico de preços.
+- Exportação de fichas técnicas em PDF.
+- Agrupamento de fichas e insumos extras.
+
+Pilares editoriais definidos:
+1. Educação: custos, margens, preço e rentabilidade.
+2. Demonstração: funcionalidades e exemplos de utilização.
+3. Conversão: benefícios, regresso da BakePrice e convite à utilização.
+
+Ritmo inicial sugerido: três publicações por semana e Stories de apoio.
+
+Mensagem de campanha sugerida: **“O BakePrice está de volta. E os teus lucros também.”**
+
+## 4. Evolução do repositório e alterações técnicas
+
+### Base da aplicação
+
+O repositório `bakeprice-social` foi estruturado como uma aplicação Node.js com Express e TypeScript, com:
+- Dashboard privado.
+- APIs autenticadas.
+- Planeamento editorial e rascunhos.
+- Integração Composio para Instagram.
+- Persistência SQLite.
+- Testes unitários e testes de integração.
+- Comandos CLI para verificações e publicação.
+
+A versão indicada no README/package é `0.1.1`.
+
+### Correções e marcos anteriores
+
+| Marco | Alteração | Estado conhecido |
+|---|---|---|
+| Commit `551e21a` | Correção de batch/history SQLite | Integrado em `main` |
+| Commit `b67a807` | Isolamento do contador de recomendações nos testes da API | Integrado em `main` |
+| Commit `578471b` | Alinhamento de fixtures e testes SQLite | Integrado em `main` |
+| PR #15 / commit `2f5b736` | Preparação do publicador Instagram com confirmação explícita | Utilizador confirmou merge |
+| PR #16 | Preparação de assets e layout de dados da campanha de regresso | Utilizador confirmou merge |
+| PR #17 / commit `08e6179` | SQLite como fonte de verdade da campanha | Integrado, mas introduziu erros de sintaxe |
+| PR #18 / commit `c38eb58` | Correção de sintaxe no store editorial SQLite | Criado para corrigir PR #17; utilizador confirmou posteriormente que os comandos de testes/typecheck passaram |
+| Commit `a81444a` | Primeira tentativa de resolver schemas do publicador via referências `schemaRef` | Push direto para `main`; não resolveu o erro em execução |
+| Commit `8dfb404` | Logs por etapa, pesquisa separada de ferramentas, slug de publicação atualizado, extração de IDs mais explícita e verificações de estado | Push direto para `main`; CI falhou, causa ainda não apurada |
+
+Nota: os estados acima refletem o histórico da conversa e as verificações disponíveis. Confirmar sempre o estado atual no GitHub antes de assumir que um commit, PR ou workflow continua no mesmo estado.
+
+### Erro SQLite no PR #17 e correção
+
+O PR #17 introduziu corrupção sintática em `src/editorial-store.ts`:
+- Declaração `const selectDraft = db.prepare(...)` ficou truncada.
+- O fecho do bloco `db.exec(...)` foi removido.
+
+O PR #18 restaurou a declaração e o terminador SQL. Mais tarde, o utilizador confirmou que os comandos de testes e typecheck passaram. Este incidente deve servir de alerta: não fazer substituições textuais frágeis em blocos grandes; validar o diff e executar testes antes de integrar.
+
+## 5. Campanha de regresso Instagram
+
+Campanha:
+- ID editorial: `bakeprice-comeback-pt-2026-12`
+- Mercado: Portugal.
+- Canal/formato: Instagram Feed — imagem única.
+- Criativo: `data/instagram/comeback/bakeprice-comeback-instagram.jpg`
+- URL público usado pelo publicador:
+  https://raw.githubusercontent.com/diogo10/bakeprice-social/main/data/instagram/comeback/bakeprice-comeback-instagram.jpg
+
+A imagem foi versionada no repositório. Atenção: a imagem inicial foi criada sem o ficheiro original do logótipo oficial; o logótipo nela representado foi recriado visualmente e não deve ser tratado como o ficheiro oficial aprovado. Se a fidelidade do logótipo for importante, obter o asset oficial antes de novas peças.
+
+Legenda atual no script/campanha:
+
+> O BakePrice está de volta. E os teus lucros também. 💗
+>
+> Saber quanto custa produzir é o primeiro passo para definir preços com confiança.
+> Com o BakePrice, cria fichas técnicas, calcula custos e margens e acompanha a rentabilidade de cada produto.
+>
+> Menos contas à mão. Mais clareza para fazer crescer o teu negócio.
+>
+> Conhece o BakePrice em bakeprice.com
+>
+> #BakePrice #Pastelaria #Confeitaria #GestãoDeCustos #Precificação #Empreendedorismo #NegócioDePastelaria
+
+A campanha é guardada em SQLite, na tabela `instagram_campaigns`, e o estado de publicação é persistido. O publicador bloqueia campanhas já marcadas como publicadas.
+
+## 6. Integração Composio e Instagram
+
+Contexto confirmado na conversa:
+- O utilizador tem conta Composio.
+- A conta Instagram Creator está conectada no Composio.
+- O teste `npm run test:integration` passou anteriormente com 7/7 verificações de leitura/ligação, toolkit e descoberta de ferramentas.
+- Esses testes não publicaram conteúdo e não provam que as ferramentas de escrita estejam corretamente configuradas.
+- O assistente não tem acesso direto às credenciais/conta Composio do utilizador; a validação real tem de ser executada no ambiente local do utilizador.
+
+Segurança:
+- Um segredo/API key foi anteriormente exposto em contexto de conversa e foi recomendado rodá-lo/rotacioná-lo.
+- Uma palavra-passe de painel também foi exposta numa captura de ecrã e foi recomendado alterá-la.
+- Nunca reutilizar valores antigos, nem os reproduzir neste documento.
+- Confirmar que o `.env` está ignorado pelo Git e que os segredos foram rodados.
+- Não colocar valores reais de `.env` em logs, issues, commits ou capturas de ecrã.
+
+### Publicador CLI
+
+Comando pretendido:
+
+```bash
+npm run post:instagram
+```
+
+O script atual em `scripts/post-instagram.ts`:
+- Lê `COMPOSIO_API_KEY`, `COMPOSIO_USER_ID` e `COMPOSIO_CONNECTED_ACCOUNT_ID` do ambiente.
+- Usa `BAKEPRICE_INSTAGRAM_USERNAME`, por omissão `bakepriceofficial`.
+- Usa o JPEG versionado e URL público fixo.
+- Consulta o estado da conta conectada.
+- Cria uma sessão Composio para o toolkit Instagram.
+- Tenta descobrir schemas das ferramentas de perfil, criação de media e publicação.
+- Mostra imagem/legenda e exige a confirmação literal `PUBLICAR`.
+- Guarda o estado/metadata da publicação em SQLite.
+
+### Problemas ainda por resolver no publicador
+
+O utilizador executou `npm run post:instagram` mais do que uma vez e recebeu:
+
+```text
+[ERRO] Não foi possível obter os três schemas completos. Nada foi publicado.
+```
+
+Foi feita uma primeira correção para resolver referências `schemaRef`, mas o erro persistiu mesmo depois de o utilizador confirmar que tinha o código atualizado.
+
+Na revisão posterior foram identificados estes riscos/problemas:
+1. A descoberta de três ferramentas através de pesquisa semântica pode não devolver todos os slugs.
+2. A leitura da estrutura de resposta do Composio pode não corresponder ao formato real devolvido pelo SDK.
+3. A resolução de `schemaRef` pode não estar a construir os argumentos exatos esperados pelo meta-tool.
+4. A chamada de perfil assume argumentos vazios, embora o schema real possa exigir campos.
+5. A extração de IDs tem de distinguir explicitamente ID de utilizador Instagram, ID do content container e ID da publicação.
+6. Os argumentos de criação/publicação têm de ser construídos a partir dos schemas efetivamente devolvidos, sem adivinhar nomes de campos.
+7. O README contém referências antigas/desalinhadas sobre nomes de ferramentas. Atualizar documentação apenas depois de validar o slug real devolvido pelo toolkit.
+8. O código atual faz validação incompleta do envelope de resposta do Composio. Confirmar os formatos de sucesso/erro reais antes de depender de `resultType`.
+9. A persistência SQLite depois de uma publicação bem-sucedida precisa de proteção contra falha entre a publicação remota e o registo local. Em caso de erro ambíguo, não repetir automaticamente.
+
+O último commit conhecido da tentativa de melhoria é `8dfb404e2a99e1f6286167316f298c83c3062a02`. A execução CI associada foi reportada como falhada:
+- Workflow run: `51324987569`
+- Job: `158557476134`
+- Job name: `test`
+- O endpoint de logs devolveu 404/BlobNotFound; a causa concreta da falha não foi obtida durante a conversa.
+
+**Estado operacional: o publicador NÃO está validado e NÃO deve ser usado para publicar ainda.** O utilizador não confirmou nenhuma publicação real através do comando. As mensagens de erro recebidas indicaram explicitamente que nada foi publicado.
+
+## 7. Ambiente, configuração e comandos
+
+Requisitos indicados no README:
+- Node.js 22.22.3+.
+- SDK `@composio/core` 0.36.0 (conforme lockfile consultado).
+- SQLite via `node:sqlite`.
+- Variáveis de ambiente locais em `.env`.
+
+Variáveis principais:
+- `COMPOSIO_API_KEY`
+- `COMPOSIO_USER_ID`
+- `COMPOSIO_CONNECTED_ACCOUNT_ID`
+- `COMPOSIO_AUTH_CONFIG_ID` (opcional, validar compatibilidade antes de usar)
+- `DASHBOARD_PASSWORD`
+- `PORT`
+- `BAKEPRICE_DATABASE_PATH`
+- `BAKEPRICE_INSTAGRAM_USERNAME`
+
+Comandos existentes/documentados incluem:
+- `npm run dev`
+- `npm run typecheck`
+- `npm test`
+- `npm run test:integration`
+- `npm run test:integration:schemas`
+- `npm run test:integration:instagram`
+- `npm run test:integration:analytics`
+- `npm run test:integration:recommendations`
+- `npm run test:integration:overview`
+- `npm run test:integration:insights`
+- `npm run test:integration:editorial`
+- `npm run test:integration:editorial-sqlite`
+- `npm run test:integration:editorial-markets`
+- `npm run post:instagram`
+
+Os testes de integração podem requerer servidor local ativo e/ou credenciais reais. Distinguir sempre testes de leitura dos testes que escrevem dados locais. O comando de publicação é uma operação remota de escrita.
+
+## 8. Dashboard, analytics e planeamento editorial
+
+Funcionalidades documentadas no README:
+- Verificação de saúde e diagnósticos de ligação.
+- Leitura de perfil e media recentes.
+- Analytics agregados (likes, comentários, engagement estimado, formatos e top posts), conforme campos devolvidos pela API.
+- Comparação de desempenho por formato e tema.
+- Snapshots semanais agregados.
+- Recomendações heurísticas localizadas para PT e BR.
+- Calendário editorial semanal de cinco slots (três posts de feed e dois Stories).
+- Geração, armazenamento, edição e revisão de rascunhos em SQLite.
+- Histórico de revisões, aprovação e rejeição locais.
+
+Aprovação editorial não equivale a publicação. O calendário e os rascunhos não publicam automaticamente. As recomendações são heurísticas e não previsões de alcance/vendas.
+
+## 9. Estado atual e próximos passos
+
+Prioridade imediata: corrigir e validar o comando de publicação de forma determinística.
+
+Sequência recomendada:
+1. Obter o erro completo do CI do commit atual e corrigir primeiro typecheck/testes.
+2. Inspecionar no ambiente local a resposta real de `session.search()` e do meta-tool de schemas, removendo/mascarando tokens, IDs sensíveis e dados pessoais dos logs.
+3. Confirmar os slugs exatos disponíveis no toolkit Instagram ligado à conta, sem assumir nomes com base apenas em documentação ou pesquisa web.
+4. Implementar descoberta determinística por slug e resolução de schema conforme a versão real do SDK/API.
+5. Criar testes unitários com fixtures reais anonimizadas para os formatos de resposta de pesquisa, schemaRef, sucesso e erro.
+6. Garantir que o modo diagnóstico nunca executa ferramentas de escrita.
+7. Validar o perfil autenticado e os argumentos com os schemas reais.
+8. Só então testar criação de content container com aprovação explícita e verificar o estado antes de publicar.
+9. Após publicação, confirmar media ID/permalink e persistir o resultado; tratar falhas ambíguas sem repetir a publicação.
+
+Critérios mínimos antes de declarar o publicador pronto:
+- `npm run typecheck` passa.
+- `npm test` passa.
+- CI no GitHub Actions fica verde.
+- Descoberta dos três schemas é demonstrada com logs sem segredos.
+- Perfil autenticado é confirmado como `@bakepriceofficial`.
+- Os argumentos de criação e publicação são validados contra schemas atuais.
+- A confirmação `PUBLICAR` continua obrigatória.
+- A resposta final da Meta/Instagram confirma publicação e devolve identificador utilizável.
+
+## 10. Como usar este changelog como referência
+
+Antes de qualquer alteração futura:
+1. Ler este ficheiro.
+2. Consultar o estado atual do repositório e não assumir que o histórico aqui substitui o código.
+3. Comparar as alterações pretendidas com a secção “Problemas ainda por resolver”.
+4. Atualizar este ficheiro no mesmo conjunto de alterações quando houver um marco relevante.
+5. Registar commit/PR, testes executados e respetivo resultado.
+6. Separar factos confirmados, hipóteses e tarefas pendentes.
+
+Este documento é um registo de continuidade do projeto, não uma garantia de que o estado descrito permanece igual ao estado atual do GitHub.

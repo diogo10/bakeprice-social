@@ -15,6 +15,14 @@ const userId = required("COMPOSIO_USER_ID");
 const connectedAccountId = required("COMPOSIO_CONNECTED_ACCOUNT_ID");
 const expectedUsername = (process.env.BAKEPRICE_INSTAGRAM_USERNAME || "bakepriceofficial").replace(/^@/, "").toLowerCase();
 const campaignId = "bakeprice-comeback-pt-2026-12";
+const PROFILE_SLUG = "INSTAGRAM_GET_USER_INFO";
+const CREATE_SLUG = "INSTAGRAM_POST_IG_USER_MEDIA";
+const PUBLISH_SLUG = "INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH";
+
+function log(stage: string, message: string, details?: Record<string, unknown>) {
+  const suffix = details ? " " + JSON.stringify(details) : "";
+  console.log(`[BakePrice Instagram][${stage}] ${message}${suffix}`);
+}
 const imagePath = "data/instagram/comeback/bakeprice-comeback-instagram.jpg";
 const imageUrl = "https://raw.githubusercontent.com/diogo10/bakeprice-social/main/data/instagram/comeback/bakeprice-comeback-instagram.jpg";
 const editorialStore = createSqliteEditorialStore(process.env.BAKEPRICE_DATABASE_PATH ?? "data/bakeprice-editorial.sqlite");
@@ -59,52 +67,139 @@ type ToolSchema = {
   hasFullSchema?: boolean;
   schemaRef?: { tool: string; args: Record<string, unknown> };
 };
+
+function unwrapData(value: unknown): Record<string, unknown> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const record = value as Record<string, unknown>;
+  if (record.data && typeof record.data === "object" && !Array.isArray(record.data)) {
+    return record.data as Record<string, unknown>;
+  }
+  return record;
+}
+
 function getSchemas(result: unknown): Map<string, ToolSchema> {
   const map = new Map<string, ToolSchema>();
-  if (!result || typeof result !== "object") return map;
-  const record = result as Record<string, unknown>;
-  const data = record.data && typeof record.data === "object"
-    ? record.data as Record<string, unknown>
-    : record;
-  const raw = (data.toolSchemas ?? data.tool_schemas ?? record.toolSchemas ?? record.tool_schemas) as
+  const root = result && typeof result === "object" ? result as Record<string, unknown> : {};
+  const data = unwrapData(result);
+  const raw = (data.toolSchemas ?? data.tool_schemas ?? root.toolSchemas ?? root.tool_schemas) as
     | Record<string, Record<string, unknown>>
     | undefined;
-  if (raw && typeof raw === "object") {
-    for (const [key, value] of Object.entries(raw)) {
-      if (!value || typeof value !== "object") continue;
-      const toolSlug = String(value.toolSlug ?? value.tool_slug ?? key);
-      const inputSchema = value.inputSchema ?? value.input_schema;
-      const ref = (value.schemaRef ?? value.schema_ref) as Record<string, unknown> | undefined;
-      const refArgs = (ref?.args ?? {}) as Record<string, unknown>;
-      map.set(toolSlug, {
-        toolSlug,
-        description: typeof value.description === "string" ? value.description : undefined,
-        hasFullSchema: value.hasFullSchema === true || value.has_full_schema === true,
-        inputSchema: inputSchema && typeof inputSchema === "object"
-          ? inputSchema as Record<string, unknown>
-          : undefined,
-        schemaRef: typeof (ref?.tool) === "string"
-          ? { tool: String(ref.tool), args: refArgs }
-          : undefined,
-      });
-    }
+  if (!raw || typeof raw !== "object") return map;
+  for (const [key, value] of Object.entries(raw)) {
+    if (!value || typeof value !== "object") continue;
+    const ref = (value.schemaRef ?? value.schema_ref) as Record<string, unknown> | undefined;
+    const refArgs = (ref?.args ?? {}) as Record<string, unknown>;
+    const inputSchema = value.inputSchema ?? value.input_schema;
+    const slug = String(value.toolSlug ?? value.tool_slug ?? key);
+    map.set(slug, {
+      toolSlug: slug,
+      description: typeof value.description === "string" ? value.description : undefined,
+      hasFullSchema: value.hasFullSchema === true || value.has_full_schema === true,
+      inputSchema: inputSchema && typeof inputSchema === "object"
+        ? inputSchema as Record<string, unknown>
+        : undefined,
+      schemaRef: typeof ref?.tool === "string"
+        ? { tool: String(ref.tool), args: refArgs }
+        : undefined,
+    });
   }
   return map;
 }
-async function resolveFullSchemas(session: {
+
+function mergeSchemas(target: Map<string, ToolSchema>, source: Map<string, ToolSchema>) {
+  for (const [slug, schema] of source) target.set(slug, schema);
+}
+
+async function discoverSchemas(session: {
+  search: (params: { query: string; toolkits?: string[] }) => Promise<unknown>;
   execute: (toolSlug: string, args: Record<string, unknown>) => Promise<unknown>;
-}, searchResult: unknown): Promise<Map<string, ToolSchema>> {
-  const schemas = getSchemas(searchResult);
-  const pending = [...schemas.values()].filter((schema) =>
-    !schema.inputSchema || schema.hasFullSchema === false
+}): Promise<Map<string, ToolSchema>> {
+  const targets = [
+    { slug: PROFILE_SLUG, query: "Find the exact Instagram tool " + PROFILE_SLUG + " and return its input schema. Do not execute it." },
+    { slug: CREATE_SLUG, query: "Find the exact Instagram tool " + CREATE_SLUG + " for creating an image media container and return its input schema. Do not execute it." },
+    { slug: PUBLISH_SLUG, query: "Find the exact Instagram tool " + PUBLISH_SLUG + " for publishing a media container and return its input schema. Do not execute it." },
+  ];
+  const schemas = new Map<string, ToolSchema>();
+  for (const target of targets) {
+    log("schema.search", "A procurar ferramenta", { expectedSlug: target.slug });
+    const result = await session.search({ query: target.query, toolkits: ["instagram"] });
+    const found = getSchemas(result);
+    mergeSchemas(schemas, found);
+    const exact = found.get(target.slug);
+    log("schema.search", "Pesquisa concluída", {
+      expectedSlug: target.slug,
+      returnedSlugs: [...found.keys()],
+      exactFound: Boolean(exact),
+      hasInputSchema: Boolean(exact?.inputSchema),
+      hasFullSchema: exact?.hasFullSchema ?? null,
+      hasSchemaRef: Boolean(exact?.schemaRef),
+    });
+  }
+
+  const incomplete = [...schemas.values()].filter((item) =>
+    !item.inputSchema || item.hasFullSchema === false
   );
-  for (const schema of pending) {
-    if (!schema.schemaRef) continue;
-    const fetched = await session.execute(schema.schemaRef.tool, schema.schemaRef.args);
-    for (const [slug, fullSchema] of getSchemas(fetched)) schemas.set(slug, fullSchema);
+  for (const item of incomplete) {
+    if (!item.schemaRef) {
+      log("schema.resolve", "Schema incompleto sem schemaRef", { toolSlug: item.toolSlug });
+      continue;
+    }
+    log("schema.resolve", "A resolver referência de schema", {
+      toolSlug: item.toolSlug,
+      metaTool: item.schemaRef.tool,
+      argumentKeys: Object.keys(item.schemaRef.args),
+    });
+    const fetched = await session.execute(item.schemaRef.tool, item.schemaRef.args);
+    const resolved = getSchemas(fetched);
+    log("schema.resolve", "Resposta da resolução recebida", {
+      requestedSlug: item.toolSlug,
+      resultType: (fetched as Record<string, unknown> | null)?.resultType ?? null,
+      returnedSlugs: [...resolved.keys()],
+      dataKeys: Object.keys(unwrapData(fetched)),
+    });
+    mergeSchemas(schemas, resolved);
+  }
+
+  const missing = targets.filter(({ slug }) => {
+    const schema = schemas.get(slug);
+    return !schema?.inputSchema || schema.hasFullSchema === false;
+  });
+  if (missing.length) {
+    log("schema.summary", "Faltam schemas completos", {
+      missingSlugs: missing.map((item) => item.slug),
+      discoveredSlugs: [...schemas.keys()],
+    });
+  } else {
+    log("schema.summary", "Os três schemas estão completos", { slugs: targets.map((item) => item.slug) });
   }
   return schemas;
 }
+
+function extractObject(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : {};
+}
+
+function responseData(value: unknown): Record<string, unknown> {
+  const root = extractObject(value);
+  return extractObject(root.data);
+}
+
+function explicitId(value: unknown, keys: string[]): string | undefined {
+  const root = extractObject(value);
+  const data = responseData(value);
+  for (const source of [data, root]) {
+    for (const key of keys) {
+      const candidate = source[key];
+      if (typeof candidate === "string" || typeof candidate === "number") {
+        return String(candidate);
+      }
+    }
+  }
+  return undefined;
+}
+
 function properties(schema: ToolSchema): Record<string, { type?: string; enum?: unknown[] }> {
   const input = schema.inputSchema as { properties?: Record<string, { type?: string; enum?: unknown[] }> } | undefined;
   return input?.properties ?? {};
@@ -151,25 +246,37 @@ async function main() {
     sandbox: { enable: false },
     connectedAccounts: { instagram: [connectedAccountId] },
   });
-  const search = await session.search({
-    query: "Return full input schemas for INSTAGRAM_GET_USER_INFO, INSTAGRAM_POST_IG_USER_MEDIA and INSTAGRAM_PUBLISH_IG_USER_MEDIA. These are for verifying the authenticated account, creating one image media container, and publishing that container. Do not execute any tools.",
-    toolkits: ["instagram"],
+  log("account", "Conta conectada validada", {
+    accountStatus: account.status,
+    toolkit: toolkit?.slug ?? null,
+    connectedAccountIdSuffix: connectedAccountId.slice(-6),
   });
-  const schemas = await resolveFullSchemas(session, search);
-  const profileSchema = schemas.get("INSTAGRAM_GET_USER_INFO");
-  const createSchema = schemas.get("INSTAGRAM_POST_IG_USER_MEDIA");
-  const publishSchema = schemas.get("INSTAGRAM_PUBLISH_IG_USER_MEDIA");
+  log("session", "Sessão Composio criada", { sessionId: session.sessionId, toolkit: "instagram" });
+  const schemas = await discoverSchemas(session);
+  const profileSchema = schemas.get(PROFILE_SLUG);
+  const createSchema = schemas.get(CREATE_SLUG);
+  const publishSchema = schemas.get(PUBLISH_SLUG);
   if (!profileSchema || !createSchema || !publishSchema ||
       !profileSchema.inputSchema || !createSchema.inputSchema || !publishSchema.inputSchema) {
     throw new Error("Não foi possível obter os três schemas completos. Nada foi publicado.");
   }
 
+  log("start", "Início do fluxo de publicação", { campaignId, imageHost: new URL(imageUrl).host });
   console.log("\nBakePrice — publicação Instagram");
   console.log("A confirmar conta, imagem, legenda e schemas atuais…");
-  const profile = await session.execute("INSTAGRAM_GET_USER_INFO", {});
+  const profileArgs = buildArguments(profileSchema, {});
+  log("profile", "A consultar perfil autenticado", { toolSlug: PROFILE_SLUG, argumentKeys: Object.keys(profileArgs) });
+  const profile = await session.execute(PROFILE_SLUG, profileArgs);
   const profileRecord = profile as Record<string, unknown>;
-  const username = String(profileRecord.username ?? (profileRecord.data as Record<string, unknown> | undefined)?.username ?? "").replace(/^@/, "").toLowerCase();
-  const igUserId = findId(profile);
+  const profileData = responseData(profile);
+  const username = String(profileData.username ?? profileRecord.username ?? "").replace(/^@/, "").toLowerCase();
+  const igUserId = explicitId(profile, ["ig_user_id", "user_id", "id"]);
+  log("profile", "Resposta do perfil recebida", {
+    resultType: profileRecord.resultType ?? null,
+    dataKeys: Object.keys(profileData),
+    username: username || null,
+    hasInstagramUserId: Boolean(igUserId),
+  });
   if (username !== expectedUsername) throw new Error(`Conta autenticada inesperada: @${username || "desconhecida"}. Esperado @${expectedUsername}. Nada foi publicado.`);
   if (!igUserId) throw new Error("Não foi possível identificar o ID da conta Instagram. Nada foi publicado.");
 
@@ -203,14 +310,27 @@ async function main() {
     return;
   }
 
-  const container = await session.execute("INSTAGRAM_POST_IG_USER_MEDIA", createArgs) as unknown;
-  const creationId = findId(container);
+  log("publish.create", "A criar content container", { toolSlug: CREATE_SLUG, argumentKeys: Object.keys(createArgs) });
+  const container = await session.execute(CREATE_SLUG, createArgs) as unknown;
+  log("publish.create", "Resposta do content container", {
+    resultType: (container as Record<string, unknown> | null)?.resultType ?? null,
+    dataKeys: Object.keys(responseData(container)),
+    hasCreationId: Boolean(explicitId(container, ["id", "creation_id", "creationId", "container_id"])),
+  });
+  const creationId = explicitId(container, ["id", "creation_id", "creationId", "container_id"]);
   if (!creationId) throw new Error("O Instagram não devolveu um ID de content container. Não foi feita a chamada de publicação.");
   const publishArgs = { ...publishArgsTemplate, [publishIdField]: creationId };
-  const published = await session.execute("INSTAGRAM_PUBLISH_IG_USER_MEDIA", publishArgs) as unknown;
+  log("publish.final", "A publicar content container", { toolSlug: PUBLISH_SLUG, argumentKeys: Object.keys(publishArgs) });
+  const published = await session.execute(PUBLISH_SLUG, publishArgs) as unknown;
+  log("publish.final", "Resposta da publicação", {
+    resultType: (published as Record<string, unknown> | null)?.resultType ?? null,
+    dataKeys: Object.keys(responseData(published)),
+    hasMediaId: Boolean(explicitId(published, ["id", "media_id", "mediaId"])),
+    hasPermalink: Boolean(responseData(published).permalink),
+  });
   const publishedRecord = published as Record<string, unknown>;
-  const mediaId = findId(published);
-  editorialStore.markCampaignPublished(campaignId, mediaId ?? null, typeof publishedRecord.permalink === "string" ? publishedRecord.permalink : null);
+  const mediaId = explicitId(published, ["id", "media_id", "mediaId"]);
+  editorialStore.markCampaignPublished(campaignId, mediaId ?? null, typeof responseData(published).permalink === "string" ? String(responseData(published).permalink) : typeof publishedRecord.permalink === "string" ? publishedRecord.permalink : null);
   editorialStore.close();
   console.log("\nPublicação concluída.");
   console.log("ID: " + (mediaId ?? "não devolvido"));
@@ -219,5 +339,15 @@ async function main() {
 main().catch((error) => {
   editorialStore.close();
   console.error("\n[ERRO] " + (error instanceof Error ? error.message : "Falha inesperada."));
+  if (error && typeof error === "object") {
+    const err = error as Record<string, unknown>;
+    console.error("[DIAGNÓSTICO]", JSON.stringify({
+      name: err.name ?? null,
+      code: err.code ?? null,
+      statusCode: err.statusCode ?? null,
+      requestId: err.requestId ?? null,
+      cause: err.cause instanceof Error ? err.cause.message : undefined,
+    }));
+  }
   process.exitCode = 1;
 });

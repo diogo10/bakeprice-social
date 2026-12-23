@@ -261,6 +261,17 @@ Critérios mínimos antes de declarar o publicador pronto:
 - A confirmação `PUBLICAR` continua obrigatória.
 - A resposta final da Meta/Instagram confirma publicação e devolve identificador utilizável.
 
+
+### Diagnóstico determinístico dos schemas de publicação (2026-12-23)
+
+- Foi adicionado `scripts/diagnose-instagram-publish.ts` e o comando `npm run diagnose:instagram-publish`.
+- O diagnóstico é estritamente read-only: verifica a conta conectada, pesquisa os três casos de uso Instagram e chama `COMPOSIO_GET_TOOL_SCHEMAS` apenas para slugs efetivamente devolvidos pela pesquisa. Não executa ações Instagram nem cria/publica media.
+- O output mostra a estrutura sanitizada das respostas e os schemas de entrada para identificar o formato real devolvido pelo projeto Composio.
+- Este passo foi necessário porque o publicador atual só extrai schemas de `toolSchemas/tool_schemas`, enquanto o teste de integração existente já documenta que os resultados de pesquisa também podem expor slugs em `primaryToolSlugs` e `relatedToolSlugs`.
+- Documentação consultada para SDK `@composio/core 0.36.0`: `session.search()`, `session.execute()` e o meta-tool `COMPOSIO_GET_TOOL_SCHEMAS` com `tool_slugs`, `include` e `session_id`.
+- Ainda não foi alterado o fluxo que cria ou publica media. Próximo passo: executar o diagnóstico localmente, rever os schemas reais devolvidos e então corrigir o publicador com os campos exatos. Não executar `npm run post:instagram` até essa revisão.
+- O CI do GitHub Actions fica temporariamente fora dos critérios de diagnóstico, conforme indicação do utilizador de que a quota de Actions está esgotada; isso não é tratado como falha de código.
+
 ## 10. Como usar este changelog como referência
 
 Antes de qualquer alteração futura:

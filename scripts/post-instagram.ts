@@ -45,21 +45,6 @@ function assertHttpsUrl(value: string) {
   return url.toString();
 }
 
-function findId(value: unknown, depth = 0): string | undefined {
-  if (depth > 8 || !value || typeof value !== "object") return undefined;
-  if (Array.isArray(value)) {
-    for (const item of value) { const found = findId(item, depth + 1); if (found) return found; }
-    return undefined;
-  }
-  const record = value as Record<string, unknown>;
-  for (const key of ["ig_user_id", "user_id", "id"]) {
-    const candidate = record[key];
-    if (typeof candidate === "string" || typeof candidate === "number") return String(candidate);
-  }
-  for (const nested of Object.values(record)) { const found = findId(nested, depth + 1); if (found) return found; }
-  return undefined;
-}
-
 type ToolSchema = {
   toolSlug?: string;
   description?: string;
@@ -186,6 +171,18 @@ function responseData(value: unknown): Record<string, unknown> {
   return extractObject(root.data);
 }
 
+function assertExecutionCompleted(value: unknown, stage: string) {
+  const record = extractObject(value);
+  const resultType = record.resultType ?? record.result_type;
+  const error = record.error;
+  if (resultType && resultType !== "completed") {
+    throw new Error(`Composio ${stage} terminou com resultType=${String(resultType)}: ${typeof error === "string" ? error : "sem detalhe de erro"}`);
+  }
+  if (error && typeof error === "string") {
+    throw new Error(`Composio ${stage} devolveu erro: ${error}`);
+  }
+}
+
 function explicitId(value: unknown, keys: string[]): string | undefined {
   const root = extractObject(value);
   const data = responseData(value);
@@ -267,6 +264,7 @@ async function main() {
   const profileArgs = buildArguments(profileSchema, {});
   log("profile", "A consultar perfil autenticado", { toolSlug: PROFILE_SLUG, argumentKeys: Object.keys(profileArgs) });
   const profile = await session.execute(PROFILE_SLUG, profileArgs);
+  assertExecutionCompleted(profile, "consulta de perfil");
   const profileRecord = profile as Record<string, unknown>;
   const profileData = responseData(profile);
   const username = String(profileData.username ?? profileRecord.username ?? "").replace(/^@/, "").toLowerCase();
@@ -312,6 +310,7 @@ async function main() {
 
   log("publish.create", "A criar content container", { toolSlug: CREATE_SLUG, argumentKeys: Object.keys(createArgs) });
   const container = await session.execute(CREATE_SLUG, createArgs) as unknown;
+  assertExecutionCompleted(container, "criação do content container");
   log("publish.create", "Resposta do content container", {
     resultType: (container as Record<string, unknown> | null)?.resultType ?? null,
     dataKeys: Object.keys(responseData(container)),
@@ -322,6 +321,7 @@ async function main() {
   const publishArgs = { ...publishArgsTemplate, [publishIdField]: creationId };
   log("publish.final", "A publicar content container", { toolSlug: PUBLISH_SLUG, argumentKeys: Object.keys(publishArgs) });
   const published = await session.execute(PUBLISH_SLUG, publishArgs) as unknown;
+  assertExecutionCompleted(published, "publicação final");
   log("publish.final", "Resposta da publicação", {
     resultType: (published as Record<string, unknown> | null)?.resultType ?? null,
     dataKeys: Object.keys(responseData(published)),

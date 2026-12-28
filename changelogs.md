@@ -281,6 +281,16 @@ Critérios mínimos antes de declarar o publicador pronto:
 - A pasta `logs/` e ficheiros `.log` são locais e não devem ser versionados; `.gitignore` já ignora `*.log`.
 - O diagnóstico continua read-only e não executa ações de criação ou publicação no Instagram.
 
+
+### Correção do fluxo de schemas do publicador Instagram (2026-12-28)
+
+- O log de diagnóstico confirmou que as três ferramentas necessárias são devolvidas com schemas completos: `INSTAGRAM_GET_USER_INFO`, `INSTAGRAM_POST_IG_USER_MEDIA` e `INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH`.
+- O publicador deixou de tentar resolver schemas incompletos de ferramentas relacionadas que não fazem parte do fluxo de publicação de uma única imagem.
+- A descoberta passa a pesquisar e validar apenas os três slugs necessários, interrompendo com erro explícito se algum schema essencial não vier completo.
+- Removido o envio de `media_type: IMAGE`: o schema real não aceita esse valor (enum limitado a `REELS`, `CAROUSEL` e `STORIES`). Para imagem única, o pedido deve enviar `image_url` e `caption`, além de `ig_user_id` obrigatório.
+- Ainda falta validar a execução real com uma publicação controlada. O código mantém a confirmação explícita `PUBLICAR`; não executar sem rever a conta, imagem e legenda apresentadas no terminal.
+- CI continua fora do diagnóstico por quota de GitHub Actions esgotada, conforme indicado pelo utilizador.
+
 ## 10. Como usar este changelog como referência
 
 Antes de qualquer alteração futura:

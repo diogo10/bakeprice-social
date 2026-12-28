@@ -1,4 +1,6 @@
 import "dotenv/config";
+import { appendFileSync, mkdirSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { stdin as input, stdout as output } from "node:process";
 import { Composio } from "@composio/core";
@@ -19,9 +21,24 @@ const PROFILE_SLUG = "INSTAGRAM_GET_USER_INFO";
 const CREATE_SLUG = "INSTAGRAM_POST_IG_USER_MEDIA";
 const PUBLISH_SLUG = "INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH";
 
-function log(stage: string, message: string, details?: Record<string, unknown>) {
+const logFilePath = resolve(process.env.BAKEPRICE_INSTAGRAM_LOG_PATH || "logs/instagram-publish.jsonl");
+
+function log(stage: string, message: string, details?: Record<string, unknown>, level: "info" | "error" = "info") {
+  const timestamp = new Date().toISOString();
   const suffix = details ? " " + JSON.stringify(details) : "";
   console.log(`[BakePrice Instagram][${stage}] ${message}${suffix}`);
+  try {
+    mkdirSync(dirname(logFilePath), { recursive: true });
+    appendFileSync(logFilePath, JSON.stringify({
+      timestamp,
+      level,
+      stage,
+      message,
+      ...(details ? { details } : {}),
+    }) + "\\n", "utf8");
+  } catch (writeError) {
+    console.error("[BakePrice Instagram][logs] Não foi possível escrever o ficheiro de log:", writeError);
+  }
 }
 const imagePath = "data/instagram/comeback/bakeprice-comeback-instagram.jpg";
 const imageUrl = "https://raw.githubusercontent.com/diogo10/bakeprice-social/main/data/instagram/comeback/bakeprice-comeback-instagram.jpg";
@@ -196,6 +213,7 @@ function pickProperty(schema: ToolSchema, candidates: string[]): string | undefi
   return names.find((name) => candidates.includes(name.toLowerCase()));
 }
 async function main() {
+  log("run.start", "Execução do comando post:instagram iniciada", { campaignId });
   assertHttpsUrl(imageUrl);
   const campaign = editorialStore.saveCampaign({
     id: campaignId, market: "PT", channel: "feed", format: "single_image",
@@ -279,6 +297,7 @@ async function main() {
   const confirmation = (await rl.question("> ")).trim();
   rl.close();
   if (confirmation !== "PUBLICAR") {
+    log("run.cancelled", "Execução cancelada pelo utilizador; nenhuma publicação foi criada.");
     console.log("Cancelado. Nenhuma publicação foi criada.");
     return;
   }
@@ -310,8 +329,16 @@ async function main() {
   console.log("\nPublicação concluída.");
   console.log("ID: " + (mediaId ?? "não devolvido"));
   if (publishedRecord.permalink) console.log("URL: " + String(publishedRecord.permalink));
+  log("run.success", "Publicação concluída e registada em SQLite", {
+    campaignId,
+    mediaId: mediaId ?? null,
+    permalink: typeof responseData(published).permalink === "string" ? responseData(published).permalink : publishedRecord.permalink ?? null,
+  });
 }
 main().catch((error) => {
+  log("run.error", error instanceof Error ? error.message : "Falha inesperada.", {
+    name: error instanceof Error ? error.name : null,
+  }, "error");
   editorialStore.close();
   console.error("\n[ERRO] " + (error instanceof Error ? error.message : "Falha inesperada."));
   if (error && typeof error === "object") {

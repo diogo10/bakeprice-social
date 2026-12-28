@@ -6,6 +6,7 @@ import { buildInstagramPerformanceComparison, compareWeeklySnapshots, createFile
 import { buildInstagramContentRecommendations, type ContentMarket } from "./instagram-recommendations.js";
 import { createEditorialRouter } from "./editorial-routes.js";
 import { createSqliteEditorialStore, type EditorialStore } from "./editorial-store.js";
+import { openInstagramInSafari, createSqliteInstagramEngagementStore, type InstagramEngagementStore, type EngagementStatus } from "./instagram-engagement.js";
 
 export interface InstagramServices {
   getInstagramConnectionDiagnostics: () => Promise<unknown>;
@@ -31,6 +32,7 @@ export function createApp(
   dashboardPassword = process.env.DASHBOARD_PASSWORD,
   snapshotStore: SnapshotStore = createFileSnapshotStore(),
   editorialStore: EditorialStore = createSqliteEditorialStore(":memory:"),
+  engagementStore: InstagramEngagementStore = createSqliteInstagramEngagementStore(":memory:"),
 ) {
   const app = express();
 
@@ -296,6 +298,66 @@ export function createApp(
       message: "Draft validated. No Instagram action was executed.",
       draft: parsed.data,
     });
+  });
+
+  // Human-reviewed local queue. This feature never calls Instagram like/comment tools.
+  const engagementInputSchema = z.object({
+    username: z.string().trim().min(1).max(30).regex(/^[A-Za-z0-9._@]+$/),
+    postUrl: z.string().url().refine((value) => {
+      try {
+        const url = new URL(value);
+        return (url.hostname === "instagram.com" || url.hostname === "www.instagram.com")
+          && /^\/(p|reel|tv)\/[A-Za-z0-9_-]+\/?$/.test(url.pathname);
+      } catch { return false; }
+    }, "Provide a valid Instagram post, reel or video URL."),
+    note: z.string().max(500).optional(),
+  });
+  const engagementStatusSchema = z.enum(["pending", "reviewed", "liked", "skipped"]);
+
+  app.post("/api/instagram/engagement/safari/open", requireDashboardPassword, async (_req, res) => {
+    try {
+      await openInstagramInSafari();
+      res.json({ ok: true, message: "Safari opened. Browse Instagram and add post URLs to the local review queue." });
+    } catch (error) {
+      res.status(400).json({ ok: false, error: safeErrorMessage(error) });
+    }
+  });
+
+  app.get("/api/instagram/engagement/queue", requireDashboardPassword, (req, res) => {
+    const status = req.query.status;
+    if (status !== undefined && !engagementStatusSchema.safeParse(status).success) {
+      res.status(400).json({ ok: false, error: "Invalid queue status." });
+      return;
+    }
+    res.json({ ok: true, localOnly: true, items: engagementStore.list(status as EngagementStatus | undefined) });
+  });
+
+  app.post("/api/instagram/engagement/queue", requireDashboardPassword, (req, res) => {
+    const parsed = engagementInputSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ ok: false, error: parsed.error.flatten() });
+      return;
+    }
+    try {
+      const item = engagementStore.add(parsed.data);
+      res.status(201).json({ ok: true, localOnly: true, item });
+    } catch (error) {
+      res.status(500).json({ ok: false, error: safeErrorMessage(error) });
+    }
+  });
+
+  app.patch("/api/instagram/engagement/queue/:id", requireDashboardPassword, (req, res) => {
+    const parsed = engagementStatusSchema.safeParse(req.body?.status);
+    if (!parsed.success) {
+      res.status(400).json({ ok: false, error: "Invalid queue status." });
+      return;
+    }
+    const item = engagementStore.updateStatus(req.params.id, parsed.data);
+    if (!item) {
+      res.status(404).json({ ok: false, error: "Queue item not found." });
+      return;
+    }
+    res.json({ ok: true, localOnly: true, item });
   });
 
   app.use(createEditorialRouter(services, dashboardPassword, editorialStore));

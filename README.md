@@ -27,6 +27,12 @@ Cada comando definido em `package.json` tem uma página própria em `docs/`, com
 - [`npm run test:integration:editorial-sqlite`](docs/test-integration-editorial-sqlite.md) — testa a persistência e gestão de rascunhos em SQLite.
 - [`npm run test:integration:editorial-markets`](docs/test-integration-editorial-markets.md) — testa o fluxo bilingue para Portugal e Brasil.
 
+### Campanhas e publicação
+
+- [`npm run campaign`](docs/campaign.md) — inicia localmente a revisão e publicação da campanha, sem servidor permanente.
+- [`npm run post:instagram`](docs/post-instagram.md) — executa diretamente o publicador Instagram após confirmação explícita.
+- [`npm run diagnose:instagram-publish`](docs/diagnose-instagram-publish.md) — diagnostica a integração sem publicar.
+
 ### Publicação e diagnóstico
 
 - [`npm run post:instagram`](docs/post-instagram.md) — publica a campanha Instagram após confirmação explícita.
@@ -82,7 +88,7 @@ Para iniciar o dashboard depois de configurar o ambiente, consulta [`npm run dev
 
 ## Instagram publishing workflow
 
-The `npm run post:instagram` command uses a guarded, two-step publishing flow. It validates the local campaign and connected account before asking for explicit approval; only then does it create and publish Instagram media.
+The `npm run campaign` command is the local entry point for the guarded publishing flow (an alias of `npm run post:instagram`). The flow uses a guarded, two-step publishing process. It validates the local campaign and connected account before asking for explicit approval; only then does it create and publish Instagram media.
 
 ```mermaid
 flowchart TD

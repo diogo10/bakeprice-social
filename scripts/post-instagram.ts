@@ -97,19 +97,21 @@ function mergeSchemas(target: Map<string, ToolSchema>, source: Map<string, ToolS
 
 async function discoverSchemas(session: {
   search: (params: { query: string; toolkits?: string[] }) => Promise<unknown>;
-  execute: (toolSlug: string, args: Record<string, unknown>) => Promise<unknown>;
 }): Promise<Map<string, ToolSchema>> {
+  // Search results already contain full schemas for the three exact tools.
+  // Do not resolve every related schemaRef: those unrelated tools are not
+  // needed for this single-image publishing flow and can fail independently.
   const targets = [
-    { slug: PROFILE_SLUG, query: "Find the exact Instagram tool " + PROFILE_SLUG + " and return its input schema. Do not execute it." },
-    { slug: CREATE_SLUG, query: "Find the exact Instagram tool " + CREATE_SLUG + " for creating an image media container and return its input schema. Do not execute it." },
-    { slug: PUBLISH_SLUG, query: "Find the exact Instagram tool " + PUBLISH_SLUG + " for publishing a media container and return its input schema. Do not execute it." },
+    { slug: PROFILE_SLUG, query: "Instagram Get User Info authenticated professional account profile username" },
+    { slug: CREATE_SLUG, query: "Instagram Post IG User Media create single image media container image_url caption" },
+    { slug: PUBLISH_SLUG, query: "Instagram Publish IG User Media publish existing media container creation_id" },
   ];
   const schemas = new Map<string, ToolSchema>();
+
   for (const target of targets) {
-    log("schema.search", "A procurar ferramenta", { expectedSlug: target.slug });
+    log("schema.search", "A procurar schema da ferramenta necessária", { expectedSlug: target.slug });
     const result = await session.search({ query: target.query, toolkits: ["instagram"] });
     const found = getSchemas(result);
-    mergeSchemas(schemas, found);
     const exact = found.get(target.slug);
     log("schema.search", "Pesquisa concluída", {
       expectedSlug: target.slug,
@@ -117,46 +119,19 @@ async function discoverSchemas(session: {
       exactFound: Boolean(exact),
       hasInputSchema: Boolean(exact?.inputSchema),
       hasFullSchema: exact?.hasFullSchema ?? null,
-      hasSchemaRef: Boolean(exact?.schemaRef),
     });
-  }
 
-  const incomplete = [...schemas.values()].filter((item) =>
-    !item.inputSchema || item.hasFullSchema === false
-  );
-  for (const item of incomplete) {
-    if (!item.schemaRef) {
-      log("schema.resolve", "Schema incompleto sem schemaRef", { toolSlug: item.toolSlug });
-      continue;
+    if (!exact?.inputSchema || exact.hasFullSchema === false) {
+      throw new Error(
+        `Composio não devolveu o input schema completo para ${target.slug}. Ferramentas relacionadas não serão resolvidas automaticamente.`,
+      );
     }
-    log("schema.resolve", "A resolver referência de schema", {
-      toolSlug: item.toolSlug,
-      metaTool: item.schemaRef.tool,
-      argumentKeys: Object.keys(item.schemaRef.args),
-    });
-    const fetched = await session.execute(item.schemaRef.tool, item.schemaRef.args);
-    const resolved = getSchemas(fetched);
-    log("schema.resolve", "Resposta da resolução recebida", {
-      requestedSlug: item.toolSlug,
-      resultType: (fetched as Record<string, unknown> | null)?.resultType ?? null,
-      returnedSlugs: [...resolved.keys()],
-      dataKeys: Object.keys(unwrapData(fetched)),
-    });
-    mergeSchemas(schemas, resolved);
+    schemas.set(target.slug, exact);
   }
 
-  const missing = targets.filter(({ slug }) => {
-    const schema = schemas.get(slug);
-    return !schema?.inputSchema || schema.hasFullSchema === false;
+  log("schema.summary", "Os três schemas necessários estão completos", {
+    slugs: [...schemas.keys()],
   });
-  if (missing.length) {
-    log("schema.summary", "Faltam schemas completos", {
-      missingSlugs: missing.map((item) => item.slug),
-      discoveredSlugs: [...schemas.keys()],
-    });
-  } else {
-    log("schema.summary", "Os três schemas estão completos", { slugs: targets.map((item) => item.slug) });
-  }
   return schemas;
 }
 
@@ -283,8 +258,8 @@ async function main() {
   const userField = pickProperty(createSchema, ["ig_user_id", "user_id"]);
   if (!imageField || !captionField) throw new Error("O schema de criação não contém image_url e caption reconhecidos. Nada foi publicado.");
   const createValues: Record<string, unknown> = { [imageField]: imageUrl, [captionField]: caption };
-  const mediaTypeField = pickProperty(createSchema, ["media_type", "mediaType"]);
-  if (mediaTypeField) createValues[mediaTypeField] = "IMAGE";
+  // Instagram image containers use image_url and omit media_type.
+  // The live schema only permits REELS, CAROUSEL, or STORIES for media_type.
   if (userField) createValues[userField] = igUserId;
   const createArgs = buildArguments(createSchema, createValues);
 

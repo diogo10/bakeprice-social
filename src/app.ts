@@ -352,7 +352,8 @@ export function createApp(
       res.status(400).json({ ok: false, error: "Invalid queue status." });
       return;
     }
-    const item = engagementStore.updateStatus(req.params.id, parsed.data);
+    const itemId = req.params.id;
+    const item = engagementStore.updateStatus(typeof itemId === "string" ? itemId : itemId[0] ?? "", parsed.data);
     if (!item) {
       res.status(404).json({ ok: false, error: "Queue item not found." });
       return;

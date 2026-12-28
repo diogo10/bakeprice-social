@@ -80,6 +80,57 @@ Os comandos de desenvolvimento, compilação, testes, integração, diagnóstico
 
 Para iniciar o dashboard depois de configurar o ambiente, consulta [`npm run dev`](docs/dev.md). O endereço local por omissão é http://localhost:3000.
 
+## Instagram publishing workflow
+
+The `npm run post:instagram` command uses a guarded, two-step publishing flow. It validates the local campaign and connected account before asking for explicit approval; only then does it create and publish Instagram media.
+
+```mermaid
+flowchart TD
+    A["Run npm run post:instagram"] --> B["Start run log"]
+    B --> C["Load .env and validate required configuration"]
+    C --> D["Load or save campaign in SQLite"]
+    D --> E{"Campaign already published?"}
+    E -- Yes --> X["Stop: prevent duplicate publication"]
+    E -- No --> F["Validate active Instagram account in Composio"]
+    F --> G["Create Composio session"]
+    G --> H["Discover and validate 3 live tool schemas"]
+    H --> I["Read authenticated Instagram profile"]
+    I --> J{"Expected account username?"}
+    J -- No --> X
+    J -- Yes --> K["Display image and caption"]
+    K --> L{"User types exactly PUBLICAR?"}
+    L -- No --> M["Cancel without publishing"]
+    L -- Yes --> N["Create Instagram media container"]
+    N --> O["Publish container"]
+    O --> P["Confirm successful API response"]
+    P --> Q["Save published status, media ID and permalink in SQLite"]
+    Q --> R["Write success event to JSONL log"]
+    X --> S["Write error event to JSONL log"]
+    C -. Any failure .-> S
+    F -. Any failure .-> S
+    G -. Any failure .-> S
+    H -. Any failure .-> S
+    I -. Any failure .-> S
+    N -. Any failure .-> S
+    O -. Any failure .-> S
+```
+
+### What each part does
+
+1. **Preparation:** loads configuration from the local `.env`, starts the execution log and reads the campaign from SQLite.
+2. **Safety checks:** blocks campaigns already marked as published, verifies the active Composio Instagram connection and creates a session.
+3. **Schema and identity validation:** discovers the current schemas for profile lookup, media-container creation and publishing; then confirms the authenticated profile matches the expected Instagram username.
+4. **Human approval:** displays the image and caption. Nothing is created unless the operator types exactly `PUBLICAR`.
+5. **Instagram write:** creates the media container and then calls the publish tool.
+6. **Persistence and observability:** after a successful publish response, stores the publication state and returned media metadata in SQLite, and writes a success event to `logs/instagram-publish.jsonl`. Failures and cancellations are also logged.
+
+**Important:** creating a media container is not the same as publishing a post. The campaign is only marked as published after the final publish call succeeds. If the result is ambiguous (for example, a network interruption after the remote request), check Instagram and SQLite before retrying to avoid duplicates.
+
+**Local records:**
+- Campaign and publication state: `data/bakeprice-editorial.sqlite` (or `BAKEPRICE_DATABASE_PATH`).
+- Execution log: `logs/instagram-publish.jsonl` (or `BAKEPRICE_INSTAGRAM_LOG_PATH`).
+- Logs are local runtime data and must not be committed. They must never contain API keys, passwords or access tokens.
+
 ## Important: Composio user ownership
 
 Composio sessions only see connections in the same project and under the same `user_id`. The current dashboard connection was created under a `pg-test-...` user (visible in Composio > Users). For an initial local verification, `COMPOSIO_USER_ID` must match that exact user ID.

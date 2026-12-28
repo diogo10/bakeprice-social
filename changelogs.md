@@ -302,3 +302,13 @@ Antes de qualquer alteração futura:
 6. Separar factos confirmados, hipóteses e tarefas pendentes.
 
 Este documento é um registo de continuidade do projeto, não uma garantia de que o estado descrito permanece igual ao estado atual do GitHub.
+
+
+### Logs persistentes do publicador Instagram (2026-12-28)
+
+- O comando `npm run post:instagram` passa a acrescentar eventos estruturados em JSON Lines ao ficheiro local `logs/instagram-publish.jsonl`.
+- Cada registo inclui timestamp ISO, nível (`info`/`error`), etapa, mensagem e detalhes técnicos não secretos.
+- São registados o início, etapas já instrumentadas, cancelamento, sucesso (incluindo ID/permalink quando devolvidos) e falhas.
+- O caminho pode ser personalizado com `BAKEPRICE_INSTAGRAM_LOG_PATH`.
+- A pasta/ficheiro é local; `.gitignore` já ignora ficheiros `*.log`, mas o novo ficheiro tem extensão `.jsonl`. A alteração inclui também a regra para ignorar `logs/*.jsonl`, evitando publicar logs de execução.
+- Os logs não devem conter API keys, tokens, passwords, legenda integral nem URLs de imagem. O registo é best-effort: uma falha ao escrever o ficheiro é reportada no terminal e não interrompe o fluxo Instagram.

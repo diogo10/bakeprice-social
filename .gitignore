@@ -15,3 +15,6 @@ data/*.sqlite-wal
 data/*.sqlite-shm
 data/*.db-wal
 data/*.db-shm
+
+# Local execution logs (never commit runtime data)
+logs/*.jsonl

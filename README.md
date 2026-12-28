@@ -163,9 +163,9 @@ Deploy only after local verification. Configure all environment variables in the
 
 ## Instagram engagement — Safari e fila manual
 
-A secção **Instagram — interação manual** permite abrir o Instagram numa janela normal do Safari, navegar manualmente pelas páginas já seguidas pela conta BakePrice e guardar URLs de publicações numa fila SQLite local. A fila suporta estados pendente, revista, like feito manualmente e ignorada.
+A secção **Instagram — interação manual** pede ao Safari para abrir o Instagram num novo separador da janela que já está aberta (ou cria uma janela se não existir nenhuma), reutilizando o perfil e a sessão habituais. Permite navegar manualmente pelas páginas já seguidas pela conta BakePrice e guardar URLs de publicações numa fila SQLite local. A fila suporta estados pendente, revista, like feito manualmente e ignorada.
 
-**Importante:** a aplicação não descobre automaticamente o feed/seguidos nem executa likes, comentários ou follows. O operador copia o URL da publicação e faz qualquer interação diretamente no Instagram. O botão de abertura usa a sessão normal do Safari; SafariDriver não é utilizado porque as suas janelas WebDriver são isoladas dos cookies e dados normais de navegação.
+**Importante:** a aplicação não descobre automaticamente o feed/seguidos nem controla ou lê o separador do Safari. O operador copia o URL da publicação e faz qualquer interação diretamente no Instagram. A abertura usa AppleScript no Safari normal; não usa SafariDriver nem um browser E2E separado.
 
 Consulta [docs/instagram-engagement.md](docs/instagram-engagement.md) para o tutorial, diagrama, limitações, persistência e testes. A base de dados local é `data/bakeprice-engagement.sqlite` (configurável por `BAKEPRICE_ENGAGEMENT_DATABASE_PATH`) e não deve ser versionada.
 

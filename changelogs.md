@@ -2,7 +2,7 @@
 
 > Documento de referência do projeto. Atualizar este ficheiro sempre que houver alterações relevantes ao código, integrações, campanhas, decisões técnicas ou estado de publicação.
 >
-> Última atualização: 2026-12-23  
+> Última atualização: 2026-12-28  
 > Repositório: https://github.com/diogo10/bakeprice-social  
 > Branch principal: `main`
 
@@ -323,3 +323,23 @@ Este documento é um registo de continuidade do projeto, não uma garantia de qu
 - Limitação explicitada: nesta etapa o comando utiliza a campanha, imagem e legenda já configuradas no publicador. A geração automática de novos conteúdos e imagens com IA ainda não está implementada.
 - O computador precisa de estar ligado apenas durante a execução. A publicação continua a depender de Internet e de credenciais Composio válidas.
 - Não foram executados testes locais nesta alteração; a validação de typecheck/testes fica pendente após o utilizador atualizar o repositório.
+
+
+## 2026-12-28 — Fila local de interação manual com Instagram
+
+- Adicionada uma secção de interação manual ao dashboard.
+- O botão abre uma nova janela normal do Safari em macOS, preservando a sessão de navegação habitual.
+- O operador navega manualmente pelas páginas que já segue, copia o URL de uma publicação e adiciona-a à fila local.
+- Criada a tabela SQLite `instagram_engagement_queue`, com deduplicação por URL e estados `pending`, `reviewed`, `liked` e `skipped`.
+- Adicionados endpoints autenticados para abrir Safari, adicionar/listar oportunidades e atualizar estados.
+- Adicionado teste unitário para persistência em memória, deduplicação e transições de estado.
+- Documentado o fluxo em [docs/instagram-engagement.md](docs/instagram-engagement.md) e no README.
+
+### Decisões e limitações
+
+- Não foi implementada automação de likes, comentários ou follows. O estado `liked` só é registado depois de o operador executar manualmente o like no Instagram.
+- A descoberta automática do feed e da lista de contas seguidas não faz parte desta versão; a captura do URL é manual.
+- SafariDriver/WebDriver foi descartado para este caso porque a Apple isola as janelas de automação dos dados e cookies normais do Safari. A abertura é feita numa janela normal do Safari através de AppleScript.
+- A base de dados de engagement é local (`data/bakeprice-engagement.sqlite`) e não deve ser versionada.
+- A abertura automática do Safari só funciona quando o servidor do BakePrice corre localmente em macOS.
+

@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createSqliteInstagramEngagementStore } from "../src/instagram-engagement.js";
+import {
+  buildSafariInstagramTabScript,
+  createSqliteInstagramEngagementStore,
+} from "../src/instagram-engagement.js";
 
 test("Instagram engagement queue persists local review states and deduplicates URLs", () => {
   const store = createSqliteInstagramEngagementStore(":memory:");
@@ -29,4 +32,14 @@ test("Instagram engagement queue persists local review states and deduplicates U
   } finally {
     store.close();
   }
+});
+
+test("Safari launch script selects a new tab in the existing window", () => {
+  const script = buildSafariInstagramTabScript();
+  assert.match(script, /tell front window/);
+  assert.match(script, /make new tab with properties/);
+  assert.match(script, /set current tab to instagramTab/);
+  assert.match(script, /if \(count of windows\) = 0 then/);
+  assert.match(script, /make new document with properties/);
+  assert.match(script, /https:\/\/www\.instagram\.com\//);
 });

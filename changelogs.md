@@ -343,3 +343,13 @@ Este documento é um registo de continuidade do projeto, não uma garantia de qu
 - A base de dados de engagement é local (`data/bakeprice-engagement.sqlite`) e não deve ser versionada.
 - A abertura automática do Safari só funciona quando o servidor do BakePrice corre localmente em macOS.
 
+
+
+### Ajuste de abertura do Instagram no Safari existente (2026-12-28)
+
+- O botão deixou de pedir ao Safari para criar sempre uma nova janela.
+- O AppleScript ativa o Safari e cria/seleciona um novo separador na janela da frente; só cria uma janela quando o Safari ainda não tem nenhuma.
+- O novo separador usa o perfil e a sessão normal do Safari. O BakePrice não controla nem lê o conteúdo desse separador.
+- Atualizados README e `docs/instagram-engagement.md` com o comportamento e as limitações.
+- Adicionado teste unitário para verificar a construção do AppleScript, incluindo o caso sem janelas abertas.
+- Não foram executados testes macOS/Safari neste ambiente. O utilizador irá fazer pull da branch e validar localmente; `npm run typecheck` e `npm test` permanecem por executar nesta alteração.

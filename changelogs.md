@@ -272,6 +272,15 @@ Critérios mínimos antes de declarar o publicador pronto:
 - Ainda não foi alterado o fluxo que cria ou publica media. Próximo passo: executar o diagnóstico localmente, rever os schemas reais devolvidos e então corrigir o publicador com os campos exatos. Não executar `npm run post:instagram` até essa revisão.
 - O CI do GitHub Actions fica temporariamente fora dos critérios de diagnóstico, conforme indicação do utilizador de que a quota de Actions está esgotada; isso não é tratado como falha de código.
 
+
+### Ficheiro de log do diagnóstico Instagram (2026-12-28)
+
+- O comando `npm run diagnose:instagram-publish` passou a guardar toda a saída num ficheiro local `logs/instagram-publish-diagnostic.log`.
+- O terminal apresenta apenas o caminho do ficheiro no fim da execução.
+- O caminho pode ser personalizado com `BAKEPRICE_DIAGNOSTIC_LOG_PATH`.
+- A pasta `logs/` e ficheiros `.log` são locais e não devem ser versionados; `.gitignore` já ignora `*.log`.
+- O diagnóstico continua read-only e não executa ações de criação ou publicação no Instagram.
+
 ## 10. Como usar este changelog como referência
 
 Antes de qualquer alteração futura:

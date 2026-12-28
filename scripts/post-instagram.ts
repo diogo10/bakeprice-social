@@ -35,7 +35,7 @@ function log(stage: string, message: string, details?: Record<string, unknown>, 
       stage,
       message,
       ...(details ? { details } : {}),
-    }) + "\\n", "utf8");
+    }) + "\n", "utf8");
   } catch (writeError) {
     console.error("[BakePrice Instagram][logs] Não foi possível escrever o ficheiro de log:", writeError);
   }

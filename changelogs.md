@@ -312,3 +312,14 @@ Este documento é um registo de continuidade do projeto, não uma garantia de qu
 - O caminho pode ser personalizado com `BAKEPRICE_INSTAGRAM_LOG_PATH`.
 - A pasta/ficheiro é local; `.gitignore` já ignora ficheiros `*.log`, mas o novo ficheiro tem extensão `.jsonl`. A alteração inclui também a regra para ignorar `logs/*.jsonl`, evitando publicar logs de execução.
 - Os logs não devem conter API keys, tokens, passwords, legenda integral nem URLs de imagem. O registo é best-effort: uma falha ao escrever o ficheiro é reportada no terminal e não interrompe o fluxo Instagram.
+
+
+### Comando local de campanha (2026-12-28)
+
+- Adicionado `npm run campaign` como ponto de entrada simples para iniciar o fluxo local de revisão e publicação Instagram.
+- O comando reutiliza `scripts/post-instagram.ts` (equivalente a `npm run post:instagram`); não inicia servidor permanente, não usa Telegram, webhooks, Render ou Vercel.
+- A revisão acontece no terminal e a publicação continua protegida pela confirmação literal `PUBLICAR`.
+- Documentação criada em `docs/campaign.md`, com referência no README e ligação cruzada em `docs/post-instagram.md`.
+- Limitação explicitada: nesta etapa o comando utiliza a campanha, imagem e legenda já configuradas no publicador. A geração automática de novos conteúdos e imagens com IA ainda não está implementada.
+- O computador precisa de estar ligado apenas durante a execução. A publicação continua a depender de Internet e de credenciais Composio válidas.
+- Não foram executados testes locais nesta alteração; a validação de typecheck/testes fica pendente após o utilizador atualizar o repositório.

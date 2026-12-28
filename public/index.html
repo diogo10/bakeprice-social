@@ -42,6 +42,20 @@
     <pre id="history-result" hidden></pre>
   </section>
   <section class="panel">
+    <h2>Instagram — interação manual</h2>
+    <p class="muted">Abre o Instagram numa janela normal do Safari para reutilizar a tua sessão. Navega pelas páginas que já segues, copia o URL de uma publicação e adiciona-a à fila. O BakePrice não dá likes nem executa ações na conta.</p>
+    <button id="open-instagram-safari" type="button">Abrir Instagram no Safari</button>
+    <div class="row">
+      <div><label for="engagement-username">Página / utilizador</label><input id="engagement-username" type="text" maxlength="30" placeholder="@nome_da_pagina"></div>
+      <div><label for="engagement-post-url">URL da publicação</label><input id="engagement-post-url" type="url" placeholder="https://www.instagram.com/p/..." required></div>
+    </div>
+    <label for="engagement-note">Nota (opcional)</label><input id="engagement-note" type="text" maxlength="500" placeholder="Ex.: publicação recente sobre pastelaria">
+    <button id="add-engagement-item" type="button">Adicionar à fila</button>
+    <button id="refresh-engagement-queue" type="button">Atualizar fila</button>
+    <pre id="engagement-status" hidden aria-live="polite"></pre>
+    <div id="engagement-queue" aria-live="polite"></div>
+  </section>
+  <section class="panel">
     <h2>Planeador editorial semanal</h2>
     <p class="muted">Cria um calendário para Portugal ou Brasil e prepara cinco rascunhos a partir das recomendações e métricas recentes. Os rascunhos não são publicados nem agendados.</p>
     <div class="row">

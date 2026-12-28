@@ -1,5 +1,30 @@
 import "dotenv/config";
+import { mkdir, writeFile } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
 import { Composio } from "@composio/core";
+
+const logPath = resolve(
+  process.env.BAKEPRICE_DIAGNOSTIC_LOG_PATH ?? "logs/instagram-publish-diagnostic.log",
+);
+const logLines: string[] = [];
+const originalConsoleLog = console.log.bind(console);
+const originalConsoleError = console.error.bind(console);
+
+function formatLogValue(value: unknown): string {
+  if (typeof value === "string") return value;
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return String(value);
+  }
+}
+
+console.log = (...args: unknown[]) => {
+  logLines.push(args.map(formatLogValue).join(" "));
+};
+console.error = (...args: unknown[]) => {
+  logLines.push(args.map(formatLogValue).join(" "));
+};
 
 function required(name: string): string {
   const value = process.env[name]?.trim();
@@ -45,6 +70,20 @@ function safeSchemaSummary(value: unknown, depth = 0): unknown {
   return result;
 }
 
+async function persistLog(): Promise<void> {
+  await mkdir(dirname(logPath), { recursive: true });
+  const header = [
+    "BakePrice Instagram publisher schema diagnostic",
+    `Started: ${startedAt}`,
+    `Finished: ${new Date().toISOString()}`,
+    "Mode: read-only; no Instagram publishing actions executed",
+    "",
+  ];
+  await writeFile(logPath, [...header, ...logLines, ""].join("\n"), "utf8");
+}
+
+const startedAt = new Date().toISOString();
+
 async function main() {
   console.log("BakePrice — diagnóstico de schemas Instagram (read-only)");
   console.log("Não executa ferramentas Instagram nem cria/publica conteúdo.");
@@ -73,11 +112,9 @@ async function main() {
     { label: "publish", query: "Instagram Publish IG User Media publish existing media container creation_id" },
   ];
 
-  const searchResults: Array<{ label: string; result: unknown }> = [];
   const allSlugs = new Set<string>();
   for (const item of searches) {
     const result = await session.search({ query: item.query, toolkits: ["instagram"] });
-    searchResults.push({ label: item.label, result });
     for (const slug of collectSlugs(result)) allSlugs.add(slug);
     const root = object(result);
     console.log(`\n[SEARCH:${item.label}] rootKeys=${Object.keys(root).join(",")}`);
@@ -112,7 +149,18 @@ async function main() {
   console.log("\nDiagnóstico concluído. Nenhuma ferramenta de publicação foi executada.");
 }
 
-main().catch((error) => {
-  console.error("\n[ERRO]", error instanceof Error ? error.message : "Falha inesperada.");
+try {
+  await main();
+} catch (error) {
+  console.error("\n[ERRO]", error instanceof Error ? error.stack ?? error.message : "Falha inesperada.");
   process.exitCode = 1;
-});
+} finally {
+  try {
+    await persistLog();
+    originalConsoleLog(`Diagnóstico guardado em: ${logPath}`);
+    originalConsoleLog("Envia esse ficheiro .log para análise. O terminal mostra apenas esta indicação.");
+  } catch (error) {
+    originalConsoleError("Não foi possível gravar o ficheiro de log:", error);
+    process.exitCode = 1;
+  }
+}

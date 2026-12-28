@@ -75,16 +75,30 @@ export function createSqliteInstagramEngagementStore(
 }
 
 /**
- * Opens a normal Safari window so the operator can use their existing Instagram
- * login. Safari WebDriver is deliberately not used: its automation windows are
- * isolated from normal browsing data and cannot reuse the operator's cookies.
+ * Builds AppleScript that opens Instagram in a new tab in Safari's existing
+ * front window. If Safari has no window, it creates one. This uses the
+ * operator's normal Safari profile and does not automate page interactions.
  */
+export function buildSafariInstagramTabScript(): string {
+  return `
+tell application "Safari"
+  activate
+  if (count of windows) = 0 then
+    make new document with properties {URL:"https://www.instagram.com/"}
+  else
+    tell front window
+      set instagramTab to make new tab with properties {URL:"https://www.instagram.com/"}
+      set current tab to instagramTab
+    end tell
+  end if
+end tell
+`.trim();
+}
+
+/** Opens Instagram in the existing Safari window (or creates one if needed). */
 export async function openInstagramInSafari(): Promise<void> {
   if (process.platform !== "darwin") {
     throw new Error("A abertura automática do Safari só está disponível em macOS.");
   }
-  await execFileAsync("osascript", [
-    "-e", 'tell application "Safari" to make new document with properties {URL:"https://www.instagram.com/"}',
-    "-e", 'tell application "Safari" to activate',
-  ], { timeout: 10_000 });
+  await execFileAsync("osascript", ["-e", buildSafariInstagramTabScript()], { timeout: 10_000 });
 }

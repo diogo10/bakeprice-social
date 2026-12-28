@@ -1,3 +1,39 @@
+
+## Documentação dos comandos
+
+Cada comando definido em `package.json` tem uma página própria em `docs/`, com a sua finalidade, pré-requisitos, efeitos e forma de execução.
+
+### Desenvolvimento e validação
+
+- [`npm run dev`](docs/dev.md) — inicia o servidor local em modo de desenvolvimento.
+- [`npm run build`](docs/build.md) — compila o TypeScript para execução.
+- [`npm start`](docs/start.md) — inicia o servidor compilado.
+- [`npm run typecheck`](docs/typecheck.md) — verifica os tipos sem gerar ficheiros.
+- [`npm test`](docs/test.md) — executa a suite de testes automatizados.
+
+### Integração Composio e Instagram
+
+- [`npm run test:integration`](docs/test-integration.md) — verifica a ligação Composio e a descoberta de ferramentas.
+- [`npm run test:integration:schemas`](docs/test-integration-schemas.md) — testa o endpoint de schemas read-only.
+- [`npm run test:integration:instagram`](docs/test-integration-instagram.md) — testa a leitura do perfil e dos media recentes.
+- [`npm run test:integration:overview`](docs/test-integration-overview.md) — testa a visão geral autenticada do Instagram.
+- [`npm run test:integration:analytics`](docs/test-integration-analytics.md) — testa os analytics agregados dos media recentes.
+- [`npm run test:integration:recommendations`](docs/test-integration-recommendations.md) — testa recomendações de conteúdo para PT/BR.
+- [`npm run test:integration:insights`](docs/test-integration-insights.md) — testa comparação de desempenho e snapshots semanais.
+
+### Planeamento editorial
+
+- [`npm run test:integration:editorial`](docs/test-integration-editorial.md) — testa o planeamento editorial semanal.
+- [`npm run test:integration:editorial-sqlite`](docs/test-integration-editorial-sqlite.md) — testa a persistência e gestão de rascunhos em SQLite.
+- [`npm run test:integration:editorial-markets`](docs/test-integration-editorial-markets.md) — testa o fluxo bilingue para Portugal e Brasil.
+
+### Publicação e diagnóstico
+
+- [`npm run post:instagram`](docs/post-instagram.md) — publica a campanha Instagram após confirmação explícita.
+- [`npm run diagnose:instagram-publish`](docs/diagnose-instagram-publish.md) — diagnostica a integração sem publicar.
+
+> Os testes de integração que chamam a API local requerem normalmente o servidor iniciado com `npm run dev`. Consulta cada documento para conhecer os pré-requisitos e saber se o comando altera dados locais ou executa operações remotas.
+
 # BakePrice Social
 
 Private content-planning and Instagram publishing workspace for BakePrice.

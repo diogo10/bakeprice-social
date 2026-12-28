@@ -1,5 +1,7 @@
 # `npm run post:instagram`
 
+Este é o comando base do publicador. Para iniciar o mesmo fluxo através do ponto de entrada recomendado para campanhas, usa [`npm run campaign`](campaign.md).
+
 Publica a campanha Instagram configurada no publicador CLI.
 
 - Executa `scripts/post-instagram.ts`.

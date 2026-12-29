@@ -86,9 +86,9 @@ export function parseSafariVisiblePosts(output: string): SafariDiscoveredPost[] 
     if (!raw || typeof raw !== "object") continue;
     const item = raw as Record<string, unknown>;
     if (typeof item.postUrl !== "string" || typeof item.username !== "string") continue;
-      || !/^\/(p|reel|tv)\/[A-Za-z0-9_-]+\/$/.test(url.pathname)
+    const url = new URL(item.postUrl);
     if (!["instagram.com", "www.instagram.com"].includes(url.hostname)
-      || !/^\\/(p|reel|tv)\\/[A-Za-z0-9_-]+\\/$/.test(url.pathname)
+      || !/^\/(p|reel|tv)\/[A-Za-z0-9_-]+\/$/.test(url.pathname)
       || seen.has(item.postUrl)) continue;
     seen.add(item.postUrl);
     posts.push({

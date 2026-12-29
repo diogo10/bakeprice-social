@@ -2,7 +2,7 @@
 
 ## Configuração opcional
 
-A classificação usa o OpenCode CLI instalado no Mac e a conta OpenCode Console já autenticada. Não é necessária uma API key adicional no BakePrice.
+A classificação usa o OpenCode CLI instalado no Mac e a conta OpenCode Console já autenticada. Não é necessária uma API key adicional no BakePrice. O repositório inclui também `opencode.jsonc` para selecionar Nemotron como modelo predefinido ao abrir o OpenCode neste projeto.
 
 1. Abre o OpenCode no terminal e executa `/connect`.
 2. Escolhe **OpenCode** e autentica-te na tua conta OpenCode Console.

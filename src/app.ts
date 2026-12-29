@@ -349,7 +349,7 @@ export function createApp(
         relevance: scoreBakePriceRelevance(post.caption, post.username),
       }));
       const eligible = scoredPosts.filter((post) => post.relevance.score >= 15 && post.relevance.excludedSignals.length === 0);
-      let ai = { configured: Boolean(process.env.OPENAI_API_KEY), model: process.env.OPENAI_MODEL || "gpt-4o-mini", results: [] as Array<{ postUrl: string; label: "relevant" | "maybe" | "irrelevant"; score: number; confidence: number; reason: string; suggestedAction: "review" | "skip" }> };
+      let ai: Awaited<ReturnType<typeof classifyInstagramCandidates>> = { configured: Boolean(process.env.OPENAI_API_KEY), model: process.env.OPENAI_MODEL || "gpt-4o-mini", results: [] };
       if (process.env.OPENAI_API_KEY && eligible.length > 0) {
         ai = await classifyInstagramCandidates(eligible, {
           apiKey: process.env.OPENAI_API_KEY,

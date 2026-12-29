@@ -348,7 +348,7 @@ export function createApp(
         ...post,
         relevance: scoreBakePriceRelevance(post.caption, post.username),
       }));
-      const eligible = scoredPosts.filter((post) => post.relevance.score >= 15 && post.relevance.excludedSignals.length === 0);
+      const eligible = scoredPosts; // A IA avalia todos os posts visíveis; a heurística é contexto, não um bloqueio.
       let ai: Awaited<ReturnType<typeof classifyInstagramCandidates>> = {
         configured: process.env.OPENCODE_AI_ENABLED === "true",
         model: process.env.OPENCODE_MODEL || DEFAULT_OPENCODE_MODEL,
@@ -374,7 +374,7 @@ export function createApp(
         posts: scoredPosts.map((post) => ({
           ...post,
           aiClassification: aiByUrl.get(post.postUrl) ?? null,
-          aiStatus: aiByUrl.has(post.postUrl) ? "classified" : post.relevance.score >= 15 && post.relevance.excludedSignals.length === 0 ? "not_classified" : "filtered_by_heuristic",
+          aiStatus: aiByUrl.has(post.postUrl) ? "classified" : ai.configured ? "not_classified" : "ai_disabled",
         })),
         message: "Only links currently visible in the Safari page were inspected. AI results are suggestions; review each post before adding it to the queue.",
       });

@@ -36,7 +36,15 @@ export function createApp(
 ) {
   const app = express();
 
-  app.use(helmet());
+  // Local dashboard runs over HTTP; avoid CSP upgrading localhost assets to HTTPS.
+  // Keep the upgrade directive in production deployments served over HTTPS.
+  app.use(helmet({
+    contentSecurityPolicy: {
+      directives: {
+        "upgrade-insecure-requests": process.env.NODE_ENV === "production" ? [] : null,
+      },
+    },
+  }));
   app.use(express.json({ limit: "1mb" }));
   app.use(express.static("public"));
 

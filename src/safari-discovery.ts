@@ -15,12 +15,12 @@ export function buildSafariVisiblePostsScript(maxItems = 25): string {
     const links = Array.from(document.querySelectorAll('a[href*="/p/"],a[href*="/reel/"],a[href*="/tv/"]'));
     const seen = new Set();
     const posts = [];
-    const clean = (value) => (value || "").replace(/\\s+/g, " ").trim();
+    const clean = (value) => (value || "").replace(/\s+/g, " ").trim();
     const uiPattern = /^(follow|following|suggested for you|liked by|view all comments|see translation|more|less|sponsored|send message|contact|share|save|like|comment|repost|\d+[smhdw]|\d+ likes?|\d+ comments?)$/i;
     for (const link of links) {
       const url = new URL(link.href, location.href);
       if (url.hostname !== "www.instagram.com" && url.hostname !== "instagram.com") continue;
-      const match = url.pathname.match(/^\\/(p|reel|tv)\\/([A-Za-z0-9_-]+)\\/?$/);
+      const match = url.pathname.match(/^\/(p|reel|tv)\/([A-Za-z0-9_-]+)\/?$/);
       if (!match) continue;
       const canonical = "https://www.instagram.com/" + match[1] + "/" + match[2] + "/";
       if (seen.has(canonical)) continue;

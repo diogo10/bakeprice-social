@@ -363,6 +363,27 @@ export function createApp(
         });
       }
       const aiByUrl = new Map(ai.results.map((result) => [result.postUrl, result]));
+      const existingQueueUrls = new Set(engagementStore.list().map((item) => item.postUrl));
+      let autoQueued = 0;
+      let alreadyQueued = 0;
+      for (const result of ai.results.filter((item) => item.label === "relevant")) {
+        if (existingQueueUrls.has(result.postUrl)) {
+          alreadyQueued += 1;
+          continue;
+        }
+        const candidate = scoredPosts.find((post) => post.postUrl === result.postUrl);
+        if (!candidate) continue;
+        engagementStore.add({
+          username: candidate.username,
+          postUrl: candidate.postUrl,
+          note: `Adicionada automaticamente pela IA: relevant ${result.score}/100, confiança ${result.confidence}/100. ${result.reason}`,
+        });
+        existingQueueUrls.add(result.postUrl);
+        autoQueued += 1;
+      }
+      if (autoQueued > 0 || alreadyQueued > 0) {
+        console.info("[BakePrice] Fila automática: publicações relevantes adicionadas.", { autoQueued, alreadyQueued });
+      }
       res.json({
         ok: true,
         readOnly: true,
@@ -370,13 +391,13 @@ export function createApp(
         classificationProvider: ai.configured ? "OpenCode Console" : null,
         dataSentToCloud: ai.configured && ai.results.length > 0,
         classification: ai.configured ? "ai_enabled" : "not_configured",
-        ai: { configured: ai.configured, model: ai.model, classified: ai.results.length, eligible: eligible.length },
+        ai: { configured: ai.configured, model: ai.model, classified: ai.results.length, eligible: eligible.length, autoQueued, alreadyQueued },
         posts: scoredPosts.map((post) => ({
           ...post,
           aiClassification: aiByUrl.get(post.postUrl) ?? null,
           aiStatus: aiByUrl.has(post.postUrl) ? "classified" : ai.configured ? "not_classified" : "ai_disabled",
         })),
-        message: "Only links currently visible in the Safari page were inspected. AI results are suggestions; review each post before adding it to the queue.",
+        message: "Only links currently visible in Safari were inspected. AI-relevant posts are automatically added to the local review queue; maybe and irrelevant posts are not added.",
       });
     } catch (error) {
       console.error("[BakePrice] Erro na descoberta/classificação Safari:", error);

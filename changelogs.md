@@ -435,3 +435,15 @@ Este documento é um registo de continuidade do projeto, não uma garantia de qu
 - Apenas username, legenda limitada a 1.000 caracteres e URL são enviados à API; cookies, tokens e dados de autenticação não são lidos nem enviados.
 - Adicionados testes unitários para modo desativado, parsing, validação de URLs e erros do fornecedor.
 - Configuração, dados enviados, limites e custos documentados em `docs/instagram-ai-classification.md`.
+
+
+### Migração da classificação Safari para OpenCode + Nemotron (2026-12-29)
+
+- Removida a integração direta com Ollama/OpenAI da classificação Safari; o backend invoca o OpenCode CLI instalado localmente através de `opencode run --format json`.
+- Modelo predefinido: `opencode/nemotron-3.5-lightning-free`, configurável por `OPENCODE_MODEL`; ativação explícita por `OPENCODE_AI_ENABLED=true`.
+- Reutiliza a autenticação OpenCode Console existente; o BakePrice não guarda uma API key de IA.
+- A execução é feita a partir de uma pasta temporária e usa o agente `plan`; apenas username, legenda truncada (1.000 caracteres) e URL de posts elegíveis são enviados, até 25 por execução.
+- Atualizados README, `.env.example`, documentação e testes para o protocolo JSONL do CLI, validação das respostas e erros de execução.
+- Clarificado que o processo corre no Mac, mas a inferência é cloud através do OpenCode Console; o modelo gratuito pode estar disponível por tempo limitado.
+- A fila e as interações Instagram continuam locais e manuais; a IA apenas sugere classificações.
+- **Validação pendente:** `npm run typecheck`, `npm test` e chamada real no Mac com OpenCode autenticado e Nemotron selecionado.

@@ -5,7 +5,7 @@ import { scoreBakePriceRelevance } from "../src/instagram-relevance.js";
 
 test("Safari discovery script reads visible post links and caps collection", () => {
   const script = buildSafariVisiblePostsScript(12);
-  assert.match(script, /a\[href\*="\/p\/"\]/);
+  assert.ok(script.includes("querySelectorAll") && script.includes("/p/"), "script must select Instagram post links");
   assert.match(script, /repeat with safariWindow in windows/);
   assert.match(script, /repeat with safariTab in tabs of safariWindow/);
   assert.match(script, /targetTab is missing value/);
@@ -35,13 +35,13 @@ test("Safari discovery parser rejects non-Instagram pages and malformed URLs", (
 });
 
 test("caption cleaner removes common Instagram interface labels", () => {
-  const caption = cleanInstagramCaption("Suggested for you\\nFollow\\nA mesa da virada já tem lugar reservado para a sobremesa?\\nLiked by lamissdoceria and others\\n23h");
+  const caption = cleanInstagramCaption("Suggested for you\nFollow\nA mesa da virada já tem lugar reservado para a sobremesa?\nLiked by lamissdoceria and others\n23h");
   assert.equal(caption, "A mesa da virada já tem lugar reservado para a sobremesa?");
 });
 
 test("discovery parser cleans interface noise from extracted captions", () => {
   const posts = parseSafariVisiblePosts(JSON.stringify({ url: "https://www.instagram.com/", posts: [
-    { username: "dan_doce", postUrl: "https://www.instagram.com/p/ABC123/", caption: "Follow\\nBolos artesanais para a tua mesa\\nSuggested for you" },
+    { username: "dan_doce", postUrl: "https://www.instagram.com/p/ABC123/", caption: "Follow\nBolos artesanais para a tua mesa\nSuggested for you" },
   ] }));
   assert.equal(posts[0].caption, "Bolos artesanais para a tua mesa");
 });

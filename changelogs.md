@@ -465,3 +465,13 @@ Este documento é um registo de continuidade do projeto, não uma garantia de qu
 - Quando a IA está desligada, o dashboard distingue esse estado de uma publicação ainda não classificada.
 - **Privacidade:** ao ativar a IA, usernames, legendas truncadas e URLs de todos os posts visíveis até ao limite são enviados ao OpenCode Console.
 - Validação pendente: typecheck, testes e chamada real no Mac.
+
+
+### Relevância comercial e feedback de carregamento da descoberta Safari (2026-12-29)
+
+- Afinado o prompt do Nemotron para reconhecer potencial de relação comercial com pastelarias, confeitarias, cake designers, padarias e cafés com produção própria, incluindo novos menus, lançamentos sazonais, desenvolvimento de produtos e encomendas, mesmo sem menção explícita a custos/preços.
+- Reforçado que contas pessoais/lifestyle e apelos genéricos para seguir não devem ser considerados oportunidades comerciais sem evidência do setor.
+- Adicionado indicador de carregamento acessível à descoberta Safari, com spinner, estado textual e tempo decorrido; a mensagem muda após 10 e 30 segundos sem simular percentagens de progresso.
+- O botão fica desativado durante o pedido e o indicador desaparece tanto em sucesso como em erro.
+- Atualizados testes do prompt e documentação.
+- Validação pendente: `npm run typecheck`, `npm test` e teste visual no Mac.

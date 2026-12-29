@@ -586,6 +586,91 @@ document.querySelector("#open-instagram-safari")?.addEventListener("click", asyn
     button.disabled = false;
   }
 });
+
+function renderSafariDiscovery(posts) {
+  const output = document.querySelector("#safari-discovery-results");
+  output.replaceChildren();
+  if (!posts.length) {
+    output.textContent = "Não foram encontrados links de publicações visíveis. Abre o feed ou um perfil no Safari, faz scroll manualmente e tenta novamente.";
+    return;
+  }
+  for (const post of posts) {
+    const card = document.createElement("article");
+    card.className = "draft-list-item";
+    const heading = document.createElement("strong");
+    heading.textContent = post.username ? "@" + post.username : "Publicação Instagram";
+    const details = document.createElement("p");
+    details.textContent = post.caption || "Sem texto de legenda disponível.";
+    const relevance = document.createElement("p");
+    relevance.textContent = "Relevância heurística: " + post.relevance.score + "/100" +
+      (post.relevance.matchedTopics.length ? " · " + post.relevance.matchedTopics.join(", ") : " · sem temas reconhecidos");
+    const link = document.createElement("a");
+    link.href = post.postUrl;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = post.postUrl;
+    const add = document.createElement("button");
+    add.type = "button";
+    add.textContent = "Adicionar à fila";
+    add.addEventListener("click", async () => {
+      try {
+        const response = await fetch("/api/instagram/engagement/queue", {
+          method: "POST",
+          headers: engagementHeaders(true),
+          body: JSON.stringify({
+            username: post.username || "unknown",
+            postUrl: post.postUrl,
+            note: "Descoberta no Safari · relevância heurística " + post.relevance.score + "/100",
+          }),
+        });
+        const body = await response.json();
+        if (!response.ok || body.ok !== true) throw new Error(typeof body.error === "string" ? body.error : "Falha ao adicionar.");
+        add.disabled = true;
+        add.textContent = "Na fila";
+        await refreshEngagementQueue();
+      } catch (error) {
+        showEngagementStatus(error instanceof Error ? error.message : "Falha ao adicionar à fila.", true);
+      }
+    });
+    card.append(heading, details, relevance, link, add);
+    output.append(card);
+  }
+}
+
+document.querySelector("#discover-instagram-posts")?.addEventListener("click", async (event) => {
+  const button = event.currentTarget;
+  const password = document.querySelector("#password")?.value?.trim() || "";
+  const output = document.querySelector("#safari-discovery-results");
+  output.hidden = false;
+  if (!password) {
+    showEngagementStatus("Introduz primeiro a palavra-passe do painel.", true);
+    document.querySelector("#password")?.focus();
+    return;
+  }
+  button.disabled = true;
+  button.textContent = "A ler o Safari…";
+  console.info("[BakePrice] Safari discovery: a pedir links visíveis.");
+  try {
+    const response = await fetch("/api/instagram/engagement/safari/discover", {
+      method: "POST",
+      headers: engagementHeaders(true),
+      body: JSON.stringify({ maxItems: 25 }),
+    });
+    const body = await response.json();
+    if (!response.ok || body.ok !== true || body.readOnly !== true) throw new Error(body.error || "Falha na descoberta.");
+    renderSafariDiscovery(body.posts || []);
+    showEngagementStatus((body.posts || []).length + " publicação(ões) visíveis encontradas. Revê cada resultado antes de o adicionar à fila.");
+    console.info("[BakePrice] Safari discovery: resultados recebidos.", { count: (body.posts || []).length });
+  } catch (error) {
+    output.textContent = "";
+    showEngagementStatus(error instanceof Error ? error.message : "Falha na descoberta.", true);
+    console.error("[BakePrice] Safari discovery falhou.", error);
+  } finally {
+    button.disabled = false;
+    button.textContent = "Encontrar publicações visíveis no Safari";
+  }
+});
+
 document.querySelector("#add-engagement-item")?.addEventListener("click", async () => {
   const username = document.querySelector("#engagement-username").value.trim();
   const postUrl = document.querySelector("#engagement-post-url").value.trim();

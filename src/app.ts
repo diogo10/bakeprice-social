@@ -8,6 +8,7 @@ import { createEditorialRouter } from "./editorial-routes.js";
 import { createSqliteEditorialStore, type EditorialStore } from "./editorial-store.js";
 import { openInstagramInSafari, createSqliteInstagramEngagementStore, type InstagramEngagementStore, type EngagementStatus } from "./instagram-engagement.js";
 import { discoverVisibleInstagramPosts } from "./safari-discovery.js";
+import { scoreBakePriceRelevance } from "./instagram-relevance.js";
 
 export interface InstagramServices {
   getInstagramConnectionDiagnostics: () => Promise<unknown>;
@@ -323,23 +324,7 @@ export function createApp(
   });
   const engagementStatusSchema = z.enum(["pending", "reviewed", "liked", "skipped"]);
 
-function scoreBakePriceRelevance(caption: string): { score: number; matchedTopics: string[]; excludedSignals: string[] } {
-  const positiveTopics = [
-    ["pastelaria", /pastelaria|pastelarias/i],
-    ["confeitaria", /confeitaria|confeiteir[oa]/i],
-    ["bolos e sobremesas", /bolo|bolos|sobremesa|doces|tartes|torta/i],
-    ["custos e preços", /custo|custos|preço|precificação|margem|rentabilidade/i],
-    ["produção alimentar", /produção|receita|ingredientes|ficha técnica/i],
-  ] as const;
-  const negativeSignals = [
-    ["eventos e exposições", /expositor(?:es)?|feira de negócios|empreendedores|evento corporativo/i],
-    ["conteúdo promocional genérico", /siga nossa página|follow for more|giveaway|sorteio/i],
-  ] as const;
-  const matchedTopics = positiveTopics.filter(([, pattern]) => pattern.test(caption)).map(([name]) => name);
-  const excludedSignals = negativeSignals.filter(([, pattern]) => pattern.test(caption)).map(([name]) => name);
-  const score = Math.max(0, Math.min(100, matchedTopics.length * 20 - excludedSignals.length * 25));
-  return { score, matchedTopics: [...matchedTopics], excludedSignals: [...excludedSignals] };
-}
+
 
   app.post("/api/instagram/engagement/safari/open", requireDashboardPassword, async (_req, res) => {
     try {
@@ -365,7 +350,7 @@ function scoreBakePriceRelevance(caption: string): { score: number; matchedTopic
         classification: "not_configured",
         posts: posts.map((post) => ({
           ...post,
-          relevance: scoreBakePriceRelevance(post.caption),
+          relevance: scoreBakePriceRelevance(post.caption, post.username),
         })),
         message: "Only links currently visible in the Safari page were inspected. Review each result before adding it to the queue.",
       });

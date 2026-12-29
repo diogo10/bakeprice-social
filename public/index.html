@@ -16,7 +16,7 @@
     .dot{width:8px;height:8px;border-radius:50%;background:#c17c44}
     .discovery-loading{display:flex;align-items:center;gap:14px;margin:18px 0;padding:16px 18px;border:1px solid #e8d9cc;border-radius:12px;background:#f8f0e8;color:#5a4032}
     .discovery-spinner{width:24px;height:24px;flex:0 0 24px;border:3px solid #e6cbbb;border-top-color:#bd6036;border-radius:50%;animation:bakeprice-spin .8s linear infinite}
-    .discovery-loading strong{display:block;margin-bottom:3px}.discovery-loading small{color:#766b62}
+    .discovery-loading[hidden]{display:none}.discovery-loading strong{display:block;margin-bottom:3px}.discovery-loading small{color:#766b62}
     @keyframes bakeprice-spin{to{transform:rotate(360deg)}}
     @media(prefers-reduced-motion:reduce){.discovery-spinner{animation:none;border-top-color:#bd6036}}
     label{display:block;font-size:13px;font-weight:650;margin:16px 0 6px}

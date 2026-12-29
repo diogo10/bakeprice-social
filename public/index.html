@@ -7,7 +7,7 @@
   <title>BakePrice Social</title>
   <style>
     :root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif;color:#29231f;background:#f5eee7}
-    *{box-sizing:border-box}body{margin:0;padding:32px 18px}.wrap{max-width:760px;margin:auto}
+    *{box-sizing:border-box}body{margin:0;padding:0;background:#f5eee7}.dashboard{min-height:100vh;display:grid;grid-template-columns:252px minmax(0,1fr)}.sidebar{position:sticky;top:0;height:100vh;padding:26px 18px;background:#29231f;color:#f8eee5;display:flex;flex-direction:column;gap:28px}.brand{display:flex;align-items:center;gap:12px;padding:4px 8px}.brand .mark{width:42px;height:42px;flex:0 0 42px}.brand strong{display:block;font-size:16px}.brand small{display:block;color:#c9b9ad;font-size:11px;margin-top:3px}.side-nav{display:grid;gap:6px}.side-nav a{display:flex;align-items:center;gap:11px;padding:11px 12px;border-radius:10px;color:#dfd2c8;text-decoration:none;font-size:13px;font-weight:600}.side-nav a:hover,.side-nav a:focus-visible{background:#46362d;color:#fff;outline:none}.side-nav a span{width:20px;text-align:center;font-size:16px}.nav-label{padding:0 12px;color:#a99485;font-size:10px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase}.sidebar-footer{margin-top:auto;padding:14px 12px;border-top:1px solid #514138;color:#b9a99e;font-size:11px;line-height:1.5}.wrap{width:min(100%,1440px);min-width:0;margin:0 auto;padding:30px clamp(18px,3vw,48px) 60px}
     header{display:flex;align-items:center;gap:14px;margin:12px 0 34px}.mark{width:46px;height:46px;border-radius:14px;background:#d97745;color:white;display:grid;place-items:center;font-weight:800;font-size:21px}
     h1{font-size:27px;margin:0}header p{margin:3px 0;color:#786d64;font-size:14px}
     .panel{background:#fffaf5;border:1px solid #e8d9cc;border-radius:18px;padding:24px;margin:16px 0;box-shadow:0 8px 24px #4b2e1710}
@@ -24,12 +24,26 @@
     textarea{min-height:130px;resize:vertical}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
     button{margin-top:18px;padding:12px 18px;border:0;border-radius:10px;background:#bd6036;color:white;font:inherit;font-weight:700}
     pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#29231f;color:#f8eee5;padding:14px;border-radius:10px;font-size:12px}
-    @media(max-width:540px){.row{grid-template-columns:1fr}body{padding:20px 14px}.panel{padding:18px}}
+    @media(max-width:760px){.dashboard{display:block}.sidebar{position:relative;top:auto;width:100%;height:auto;padding:14px 14px 10px;gap:12px}.brand{padding:0 4px}.brand .mark{width:36px;height:36px;flex-basis:36px}.side-nav{display:flex;overflow-x:auto;padding-bottom:5px;scrollbar-width:thin}.side-nav a{white-space:nowrap;flex:0 0 auto;padding:9px 10px}.nav-label,.sidebar-footer{display:none}.wrap{padding:22px 14px 40px}}@media(max-width:540px){.row{grid-template-columns:1fr}.panel{padding:18px}}
   </style>
 </head>
-<body><main class="wrap">
+<body><div class="dashboard">
+  <aside class="sidebar" aria-label="Navegação principal">
+    <div class="brand"><div class="mark">B</div><div><strong>BakePrice Social</strong><small>ADMIN WORKSPACE</small></div></div>
+    <div class="nav-label">Workspace</div>
+    <nav class="side-nav">
+      <a href="#overview"><span>◫</span> Visão geral</a>
+      <a href="#instagram-engagement"><span>◎</span> Instagram / Interação</a>
+      <a href="#editorial-planner"><span>▦</span> Planeador editorial</a>
+      <a href="#draft-library"><span>▤</span> Biblioteca de rascunhos</a>
+      <a href="#content-preparation"><span>✎</span> Preparar publicação</a>
+      <a href="#next-steps"><span>→</span> Próximas etapas</a>
+    </nav>
+    <div class="sidebar-footer">Ambiente local<br/>Publicação protegida por confirmação</div>
+  </aside>
+  <main class="wrap">
   <header><div class="mark">B</div><div><h1>BakePrice Social</h1><p>Content Studio · Instagram publishing workspace</p></div></header>
-  <section class="panel">
+  <section class="panel" id="overview">
     <h2>Instagram — visão geral</h2>
     <p class="muted">Consulta apenas de leitura ao perfil profissional e às publicações recentes de @bakepriceofficial. Não publica nem altera conteúdo.</p>
     <button id="load-overview" type="button">Atualizar dados do Instagram</button>
@@ -46,7 +60,7 @@
     <pre id="comparison-result" hidden></pre>
     <pre id="history-result" hidden></pre>
   </section>
-  <section class="panel">
+  <section class="panel" id="instagram-engagement">
     <h2>Instagram — interação manual</h2>
     <p class="muted">Abre o Instagram numa janela normal do Safari para reutilizar a tua sessão. Navega pelas páginas que já segues, copia o URL de uma publicação e adiciona-a à fila. O BakePrice não dá likes nem executa ações na conta.</p>
     <button id="open-instagram-safari" type="button">Abrir Instagram no Safari</button>
@@ -64,7 +78,7 @@
     <pre id="engagement-status" hidden aria-live="polite"></pre>
     <div id="engagement-queue" aria-live="polite"></div>
   </section>
-  <section class="panel">
+  <section class="panel" id="editorial-planner">
     <h2>Planeador editorial semanal</h2>
     <p class="muted">Cria um calendário para Portugal ou Brasil e prepara cinco rascunhos a partir das recomendações e métricas recentes. Os rascunhos não são publicados nem agendados.</p>
     <div class="row">
@@ -75,7 +89,7 @@
     <pre id="editorial-result" hidden></pre>
     <button id="save-editorial-drafts" type="button" disabled>Guardar os 5 rascunhos no SQLite</button>
   </section>
-  <section class="panel">
+  <section class="panel" id="draft-library">
     <h2>Biblioteca de rascunhos</h2>
     <p class="muted">Consulta, edita, aprova ou rejeita rascunhos guardados localmente. A aprovação é apenas editorial e nunca publica no Instagram.</p>
     <div class="row">
@@ -100,7 +114,7 @@
     </div>
     <pre id="editorial-library-status" hidden></pre>
   </section>
-  <section class="panel">
+  <section class="panel" id="content-preparation">
     <div class="status"><span class="dot"></span> Ambiente inicial — publicação desativada</div>
     <h2 style="margin-top:18px">Área de preparação de conteúdos</h2>
     <p class="muted">Prepara a legenda e os dados da publicação. Nesta versão inicial, o formulário apenas valida o rascunho; não publica nem agenda conteúdo.</p>
@@ -114,6 +128,6 @@
     </form>
     <pre id="result" hidden></pre>
   </section>
-  <section class="panel"><h2>Próximas etapas</h2><p class="muted">1. Confirmar o identificador Composio associado à conta Instagram.<br>2. Ler os schemas atuais das ferramentas de criação e publicação.<br>3. Implementar aprovação explícita e publicação com registo do resultado.</p></section>
-</main>
+  <section class="panel" id="next-steps"><h2>Próximas etapas</h2><p class="muted">1. Confirmar o identificador Composio associado à conta Instagram.<br>2. Ler os schemas atuais das ferramentas de criação e publicação.<br>3. Implementar aprovação explícita e publicação com registo do resultado.</p></section>
+</main></div>
 <script src="/app.js" defer></script></body></html>

@@ -69,3 +69,22 @@ test("money alone is not enough to classify a post as costs and pricing", () => 
   const result = scoreBakePriceRelevance("Save money on your next purchase", "genericbrand");
   assert.equal(result.score, 0);
 });
+
+test("relevance scoring prioritizes bakery and dessert content", () => {
+  const dessert = scoreBakePriceRelevance("A mesa da virada já tem lugar reservado para a sobremesa?", "dan_doce");
+  assert.ok(dessert.score >= 30);
+  assert.ok(dessert.matchedTopics.includes("bolos e sobremesas"));
+  const bakery = scoreBakePriceRelevance("De volta para mais uma semana deliciosa", "ildocesabor.coimbra");
+  assert.ok(bakery.score > 0);
+});
+
+test("relevance scoring excludes packaging suppliers even when they mention money", () => {
+  const result = scoreBakePriceRelevance("STOP spending extra money on custom-printed packaging!", "stampifypro");
+  assert.equal(result.score, 0);
+  assert.ok(result.excludedSignals.includes("fornecedores de embalagens e impressão"));
+});
+
+test("money alone is not enough to classify a post as costs and pricing", () => {
+  const result = scoreBakePriceRelevance("Save money on your next purchase", "genericbrand");
+  assert.equal(result.score, 0);
+});

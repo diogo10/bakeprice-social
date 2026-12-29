@@ -424,3 +424,14 @@ Este documento é um registo de continuidade do projeto, não uma garantia de qu
 - Adicionada penalização para fornecedores de embalagens/impressão, eventos/exposições e promoções genéricas.
 - Termos vagos como “money” deixam de ser suficientes para classificar um post como custos e preços.
 - Adicionados testes para sobremesas, contas de pastelaria, fornecedores de embalagens e menções genéricas a dinheiro.
+
+
+### Classificação opcional por IA para descoberta Safari (2026-12-29)
+
+- Adicionado classificador opcional via OpenAI API (`OPENAI_API_KEY`, modelo configurável por `OPENAI_MODEL`, predefinição `gpt-4o-mini`).
+- A heurística local atua como primeiro filtro: apenas candidatos com score >= 15 e sem sinais negativos são enviados, em lote limitado a 25.
+- A IA devolve classe (relevant/maybe/irrelevant), score, confiança, motivo e ação sugerida; a interface apresenta a avaliação sem adicionar publicações automaticamente.
+- Sem API key, a descoberta continua a funcionar sem IA. A chave permanece no backend e nunca é exposta ao browser.
+- Apenas username, legenda limitada a 1.000 caracteres e URL são enviados à API; cookies, tokens e dados de autenticação não são lidos nem enviados.
+- Adicionados testes unitários para modo desativado, parsing, validação de URLs e erros do fornecedor.
+- Configuração, dados enviados, limites e custos documentados em `docs/instagram-ai-classification.md`.

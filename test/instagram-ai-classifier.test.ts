@@ -32,7 +32,7 @@ test("uses OpenCode CLI with Nemotron and parses JSONL text events", async () =>
   assert.deepEqual(args, ["run", "--format", "json", "--agent", "plan", "--model", DEFAULT_OPENCODE_MODEL]);
   assert.match(prompt, /dan_doce/);
   assert.match(prompt, /potencial de relação comercial/);
-  assert.match(prompt, /novos menus/);\n  assert.match(prompt, /potencial de relação comercial/);\n  assert.match(prompt, /novos menus/);
+  assert.match(prompt, /novos menus/);
   assert.equal(result.configured, true);
   assert.equal(result.model, DEFAULT_OPENCODE_MODEL);
   assert.equal(result.results[0]?.label, "relevant");

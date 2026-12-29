@@ -7,6 +7,7 @@ import { buildInstagramContentRecommendations, type ContentMarket } from "./inst
 import { createEditorialRouter } from "./editorial-routes.js";
 import { createSqliteEditorialStore, type EditorialStore } from "./editorial-store.js";
 import { openInstagramInSafari, createSqliteInstagramEngagementStore, type InstagramEngagementStore, type EngagementStatus } from "./instagram-engagement.js";
+import { discoverVisibleInstagramPosts } from "./safari-discovery.js";
 
 export interface InstagramServices {
   getInstagramConnectionDiagnostics: () => Promise<unknown>;
@@ -322,12 +323,48 @@ export function createApp(
   });
   const engagementStatusSchema = z.enum(["pending", "reviewed", "liked", "skipped"]);
 
+function scoreBakePriceRelevance(caption: string): { score: number; matchedTopics: string[] } {
+  const topics = [
+    ["pastelaria", /pastelaria|pastelarias/i],
+    ["confeitaria", /confeitaria|confeiteir[oa]/i],
+    ["bolos e sobremesas", /bolo|bolos|sobremesa|doces|tartes|torta/i],
+    ["custos e preços", /custo|custos|preço|precificação|margem|rentabilidade/i],
+    ["produção alimentar", /produção|receita|ingredientes|ficha técnica/i],
+  ] as const;
+  const matchedTopics = topics.filter(([, pattern]) => pattern.test(caption)).map(([name]) => name);
+  return { score: Math.min(100, matchedTopics.length * 20), matchedTopics: [...matchedTopics] };
+}
+
   app.post("/api/instagram/engagement/safari/open", requireDashboardPassword, async (_req, res) => {
     try {
       await openInstagramInSafari();
       res.json({ ok: true, message: "Safari opened. Browse Instagram and add post URLs to the local review queue." });
     } catch (error) {
       res.status(400).json({ ok: false, error: safeErrorMessage(error) });
+    }
+  });
+
+  app.post("/api/instagram/engagement/safari/discover", requireDashboardPassword, async (req, res) => {
+    const maxItems = z.number().int().min(1).max(50).default(25).safeParse(req.body?.maxItems ?? 25);
+    if (!maxItems.success) {
+      res.status(400).json({ ok: false, error: "maxItems must be between 1 and 50." });
+      return;
+    }
+    try {
+      const posts = await discoverVisibleInstagramPosts(maxItems.data);
+      res.json({
+        ok: true,
+        readOnly: true,
+        localOnly: true,
+        classification: "not_configured",
+        posts: posts.map((post) => ({
+          ...post,
+          relevance: scoreBakePriceRelevance(post.caption),
+        })),
+        message: "Only links currently visible in the Safari page were inspected. Review each result before adding it to the queue.",
+      });
+    } catch (error) {
+      res.status(502).json({ ok: false, error: safeErrorMessage(error) });
     }
   });
 

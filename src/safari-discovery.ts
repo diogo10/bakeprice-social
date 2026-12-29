@@ -58,7 +58,7 @@ tell application "Safari"
     if targetTab is not missing value then exit repeat
   end repeat
   if targetTab is missing value then error "Não foi encontrado nenhum separador do Instagram nas janelas do Safari. Abre o Instagram no Safari e tenta novamente."
-  set discoveryResult to do JavaScript "\${probe.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}" in targetTab
+  set discoveryResult to do JavaScript "${probe.replace(/\\/g, "\\\\").replace(/"/g, '\\\"')}" in targetTab
   return discoveryResult
 end tell
 `.trim();

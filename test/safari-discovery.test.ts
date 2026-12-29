@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildSafariVisiblePostsScript, cleanInstagramCaption, parseSafariVisiblePosts } from "../src/safari-discovery.js";
+import { scoreBakePriceRelevance } from "../src/instagram-relevance.js";
 
 test("Safari discovery script reads visible post links and caps collection", () => {
   const script = buildSafariVisiblePostsScript(12);
@@ -48,4 +49,23 @@ test("discovery parser cleans interface noise from extracted captions", () => {
 test("caption cleaner drops suggested-feed metadata mixed with location labels", () => {
   assert.equal(cleanInstagramCaption("Suggested for youSão Paulo CapitalSão Paulo Capital"), "");
   assert.equal(cleanInstagramCaption("Liked by lamissdoceria and others"), "");
+});
+
+test("relevance scoring prioritizes bakery and dessert content", () => {
+  const dessert = scoreBakePriceRelevance("A mesa da virada já tem lugar reservado para a sobremesa?", "dan_doce");
+  assert.ok(dessert.score >= 30);
+  assert.ok(dessert.matchedTopics.includes("bolos e sobremesas"));
+  const bakery = scoreBakePriceRelevance("De volta para mais uma semana deliciosa", "ildocesabor.coimbra");
+  assert.ok(bakery.score > 0);
+});
+
+test("relevance scoring excludes packaging suppliers even when they mention money", () => {
+  const result = scoreBakePriceRelevance("STOP spending extra money on custom-printed packaging!", "stampifypro");
+  assert.equal(result.score, 0);
+  assert.ok(result.excludedSignals.includes("fornecedores de embalagens e impressão"));
+});
+
+test("money alone is not enough to classify a post as costs and pricing", () => {
+  const result = scoreBakePriceRelevance("Save money on your next purchase", "genericbrand");
+  assert.equal(result.score, 0);
 });

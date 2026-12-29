@@ -456,3 +456,12 @@ Este documento é um registo de continuidade do projeto, não uma garantia de qu
 - Adicionado `opencode.jsonc` na raiz do projeto com Nemotron 3.5 Lightning Free como modelo predefinido e agente `plan`.
 - Corrigido também o import do modelo predefinido no backend.
 - Validação pendente: `npm run typecheck`, `npm test` e teste visual do dashboard no Mac.
+
+
+### Ajuste do filtro de classificação IA (2026-12-29)
+
+- Removido o bloqueio por score heurístico mínimo: todos os posts visíveis no Safari (até 25 por execução) são agora enviados ao classificador quando a IA está ativada.
+- A heurística continua a calcular relevância e sinais negativos, mas passa a ser contexto para a IA em vez de impedir a classificação. Isto permite ao Nemotron avaliar legendas ambíguas ou com score 0.
+- Quando a IA está desligada, o dashboard distingue esse estado de uma publicação ainda não classificada.
+- **Privacidade:** ao ativar a IA, usernames, legendas truncadas e URLs de todos os posts visíveis até ao limite são enviados ao OpenCode Console.
+- Validação pendente: typecheck, testes e chamada real no Mac.

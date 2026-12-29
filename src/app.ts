@@ -9,6 +9,7 @@ import { createSqliteEditorialStore, type EditorialStore } from "./editorial-sto
 import { openInstagramInSafari, createSqliteInstagramEngagementStore, type InstagramEngagementStore, type EngagementStatus } from "./instagram-engagement.js";
 import { discoverVisibleInstagramPosts } from "./safari-discovery.js";
 import { scoreBakePriceRelevance } from "./instagram-relevance.js";
+import { classifyInstagramCandidates } from "./instagram-ai-classifier.js";
 
 export interface InstagramServices {
   getInstagramConnectionDiagnostics: () => Promise<unknown>;
@@ -343,16 +344,31 @@ export function createApp(
     }
     try {
       const posts = await discoverVisibleInstagramPosts(maxItems.data);
+      const scoredPosts = posts.map((post) => ({
+        ...post,
+        relevance: scoreBakePriceRelevance(post.caption, post.username),
+      }));
+      const eligible = scoredPosts.filter((post) => post.relevance.score >= 15 && post.relevance.excludedSignals.length === 0);
+      let ai = { configured: Boolean(process.env.OPENAI_API_KEY), model: process.env.OPENAI_MODEL || "gpt-4o-mini", results: [] as Array<{ postUrl: string; label: "relevant" | "maybe" | "irrelevant"; score: number; confidence: number; reason: string; suggestedAction: "review" | "skip" }> };
+      if (process.env.OPENAI_API_KEY && eligible.length > 0) {
+        ai = await classifyInstagramCandidates(eligible, {
+          apiKey: process.env.OPENAI_API_KEY,
+          model: process.env.OPENAI_MODEL || "gpt-4o-mini",
+        });
+      }
+      const aiByUrl = new Map(ai.results.map((result) => [result.postUrl, result]));
       res.json({
         ok: true,
         readOnly: true,
         localOnly: true,
-        classification: "not_configured",
-        posts: posts.map((post) => ({
+        classification: ai.configured ? "ai_enabled" : "not_configured",
+        ai: { configured: ai.configured, model: ai.model, classified: ai.results.length, eligible: eligible.length },
+        posts: scoredPosts.map((post) => ({
           ...post,
-          relevance: scoreBakePriceRelevance(post.caption, post.username),
+          aiClassification: aiByUrl.get(post.postUrl) ?? null,
+          aiStatus: aiByUrl.has(post.postUrl) ? "classified" : post.relevance.score >= 15 && post.relevance.excludedSignals.length === 0 ? "not_classified" : "filtered_by_heuristic",
         })),
-        message: "Only links currently visible in the Safari page were inspected. Review each result before adding it to the queue.",
+        message: "Only links currently visible in the Safari page were inspected. AI results are suggestions; review each post before adding it to the queue.",
       });
     } catch (error) {
       res.status(502).json({ ok: false, error: safeErrorMessage(error) });

@@ -2,9 +2,14 @@
 
 > Documento de referência do projeto. Atualizar este ficheiro sempre que houver alterações relevantes ao código, integrações, campanhas, decisões técnicas ou estado de publicação.
 >
-> Última atualização: 2026-12-28  
+> Última atualização: 2026-12-29  
 > Repositório: https://github.com/diogo10/bakeprice-social  
 > Branch principal: `main`
+
+## 0.1.2 — 2026-12-29
+
+- Corrigida a política CSP do Helmet para não atualizar pedidos HTTP do dashboard local para HTTPS em desenvolvimento. A diretiva `upgrade-insecure-requests` mantém-se ativa em produção.
+- Adicionado teste de API para garantir que a política CSP local não força HTTPS.
 
 ## 1. Objetivo do projeto
 

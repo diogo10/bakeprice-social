@@ -9,7 +9,7 @@ import { createSqliteEditorialStore, type EditorialStore } from "./editorial-sto
 import { openInstagramInSafari, createSqliteInstagramEngagementStore, type InstagramEngagementStore, type EngagementStatus } from "./instagram-engagement.js";
 import { discoverVisibleInstagramPosts } from "./safari-discovery.js";
 import { scoreBakePriceRelevance } from "./instagram-relevance.js";
-import { classifyInstagramCandidates } from "./instagram-ai-classifier.js";
+import { classifyInstagramCandidates, DEFAULT_OPENCODE_MODEL } from "./instagram-ai-classifier.js";
 
 export interface InstagramServices {
   getInstagramConnectionDiagnostics: () => Promise<unknown>;

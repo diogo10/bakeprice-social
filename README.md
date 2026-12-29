@@ -167,7 +167,7 @@ A secção **Instagram — interação manual** pede ao Safari para abrir o Inst
 
 **Importante:** a aplicação não descobre automaticamente o feed/seguidos nem controla ou lê o separador do Safari. O operador copia o URL da publicação e faz qualquer interação diretamente no Instagram. A abertura e o diagnóstico usam Apple Events no Safari normal; o diagnóstico lê apenas metadados básicos da página e não usa SafariDriver nem um browser E2E separado.
 
-Consulta [docs/instagram-engagement.md](docs/instagram-engagement.md) para o tutorial, diagrama, limitações, persistência e testes. A base de dados local é `data/bakeprice-engagement.sqlite` (configurável por `BAKEPRICE_ENGAGEMENT_DATABASE_PATH`) e não deve ser versionada.
+Consulta [docs/instagram-engagement.md](docs/instagram-engagement.md) para o tutorial, diagrama, limitações, persistência e testes. A descoberta read-only de links visíveis no Safari está documentada em [docs/safari-instagram-discovery.md](docs/safari-instagram-discovery.md); a relevância atual é heurística, não IA. A base de dados local é `data/bakeprice-engagement.sqlite` (configurável por `BAKEPRICE_ENGAGEMENT_DATABASE_PATH`) e não deve ser versionada.
 
 ## Instagram performance comparison and weekly history
 

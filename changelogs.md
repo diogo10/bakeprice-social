@@ -484,5 +484,5 @@ Este documento é um registo de continuidade do projeto, não uma garantia de qu
 - URLs já existentes são deduplicados; a resposta da descoberta informa quantos itens foram adicionados e quantos já estavam na fila.
 - Resultados `maybe` e `irrelevant` não são adicionados automaticamente e permanecem para revisão manual.
 - A automatização não executa likes, comentários, follows nem ações na conta Instagram.
-- Atualizados README? (não necessário), documentação de classificação/interação e feedback do dashboard.
+- Atualizadas a documentação de classificação/interação e a mensagem de estado do dashboard.
 - Validação pendente: `npm run typecheck`, `npm test` e teste real no Mac.

@@ -30,7 +30,7 @@ Sem `OPENCODE_AI_ENABLED=true`, a descoberta usa apenas a pontuação heurístic
 
 Durante a chamada, o dashboard apresenta um indicador animado, uma mensagem de estado e o tempo decorrido; após 10 segundos indica que está à espera do Nemotron e após 30 segundos avisa que a análise continua ativa.
 
-A classificação não adiciona automaticamente itens à fila nem executa likes, comentários, follows ou qualquer ação no Instagram.
+Quando a IA está ativa, as publicações classificadas como `relevant` são adicionadas automaticamente à fila SQLite local, com uma nota que regista score, confiança e motivo. URLs já existentes são ignorados por deduplicação. As classificações `maybe` e `irrelevant` não são adicionadas automaticamente e continuam disponíveis para revisão manual. Esta automatização só altera a fila local: não executa likes, comentários, follows ou qualquer ação no Instagram.
 
 ## Privacidade e processamento
 

@@ -6,7 +6,7 @@
 2. Introduz a palavra-passe do painel.
 3. Abre o Instagram no Safari autenticado.
 4. Navega manualmente até ao feed ou perfil pretendido e faz scroll para carregar publicações.
-5. No dashboard, seleciona **Encontrar publicações visíveis no Safari**.
+5. No dashboard, seleciona **Encontrar publicações visíveis no Safari**. O comando procura um separador do Instagram em todas as janelas abertas do Safari; não precisa de ser o separador atualmente selecionado.
 6. Revê os URLs, texto recolhido e pontuação heurística. Seleciona **Adicionar à fila** apenas nas publicações relevantes.
 
 A recolha limita-se a um máximo de 25 links visíveis por execução (o endpoint permite 1–50). Não faz scroll, não abre publicações, não visita perfis e não tenta carregar mais conteúdo por si própria. Repete a operação depois de navegares manualmente no Safari.

@@ -65,10 +65,10 @@ end tell
 }
 
 export function cleanInstagramCaption(value: string): string {
-  const uiLine = /^(follow|following|suggested for you|liked by|view all comments|see translation|more|less|sponsored|send message|contact|share|save|like|comment|repost|\\d+[smhdw]|\\d+ likes?|\\d+ comments?)$/i;
+  const uiLine = /^(follow|following|suggested for you|liked by|view all comments|see translation|more|less|sponsored|send message|contact|share|save|like|comment|repost|\d+[smhdw]|\d+ likes?|\d+ comments?)$/i;
   return value
-    .split(/[\\n\\r]+/)
-    .map((line) => line.replace(/\\s+/g, " ").trim())
+    .split(/[\n\r]+/)
+    .map((line) => line.replace(/\s+/g, " ").trim())
     .filter((line) => line.length > 0 && !uiLine.test(line))
     .join(" ")
     .slice(0, 1000);

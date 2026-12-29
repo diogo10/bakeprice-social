@@ -349,11 +349,17 @@ export function createApp(
         relevance: scoreBakePriceRelevance(post.caption, post.username),
       }));
       const eligible = scoredPosts.filter((post) => post.relevance.score >= 15 && post.relevance.excludedSignals.length === 0);
-      let ai: Awaited<ReturnType<typeof classifyInstagramCandidates>> = { configured: Boolean(process.env.OLLAMA_BASE_URL), model: process.env.OLLAMA_MODEL || "qwen2.5:3b", results: [] };
-      if (process.env.OLLAMA_BASE_URL && eligible.length > 0) {
+      let ai: Awaited<ReturnType<typeof classifyInstagramCandidates>> = {
+        configured: process.env.OPENCODE_AI_ENABLED === "true",
+        model: process.env.OPENCODE_MODEL || DEFAULT_OPENCODE_MODEL,
+        results: [],
+      };
+      if (process.env.OPENCODE_AI_ENABLED === "true" && eligible.length > 0) {
+        console.info(`[BakePrice] A classificar ${eligible.length} publicações com OpenCode (${ai.model}).`);
         ai = await classifyInstagramCandidates(eligible, {
-          baseUrl: process.env.OLLAMA_BASE_URL,
-          model: process.env.OLLAMA_MODEL || "qwen2.5:3b",
+          enabled: true,
+          model: process.env.OPENCODE_MODEL || DEFAULT_OPENCODE_MODEL,
+          command: process.env.OPENCODE_CLI || "opencode",
         });
       }
       const aiByUrl = new Map(ai.results.map((result) => [result.postUrl, result]));

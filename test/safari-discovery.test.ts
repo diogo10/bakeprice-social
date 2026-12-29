@@ -5,6 +5,9 @@ import { buildSafariVisiblePostsScript, parseSafariVisiblePosts } from "../src/s
 test("Safari discovery script reads visible post links and caps collection", () => {
   const script = buildSafariVisiblePostsScript(12);
   assert.match(script, /a\[href\*="\/p\/"\]/);
+  assert.match(script, /repeat with safariWindow in windows/);
+  assert.match(script, /repeat with safariTab in tabs of safariWindow/);
+  assert.match(script, /targetTab is missing value/);
   assert.match(script, /closest\("article"\)/);
   assert.match(script, /posts.length >= 12/);
   assert.doesNotMatch(script, /click\(|\.click\(|document\.cookie|localStorage/);

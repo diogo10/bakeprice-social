@@ -401,3 +401,10 @@ Este documento é um registo de continuidade do projeto, não uma garantia de qu
 - A pontuação heurística inclui penalizações para conteúdo de eventos/exposições e promoções genéricas, apresentando os sinais negativos encontrados.
 - Adicionados testes para limpeza de legendas e ruído da interface.
 - Continua a ser uma heurística local, não uma classificação por IA; o DOM do Instagram pode mudar e requer validação manual no Safari.
+
+
+### Correção de sintaxe na validação de URLs Safari (2026-12-29)
+
+- Corrigida a expressão regular de validação do URL do Instagram em `src/safari-discovery.ts`, que impedia o arranque do servidor com erro de transformação do TypeScript.
+- Reparado também o bloco de validação dos URLs de publicação para manter a verificação de host, caminho e duplicados.
+- A correção foi revista no código remoto; execução de `npm run typecheck` e `npm test` ainda pendente.

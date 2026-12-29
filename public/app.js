@@ -600,7 +600,7 @@ function renderSafariDiscovery(posts) {
     const heading = document.createElement("strong");
     heading.textContent = post.username ? "@" + post.username : "Publicação Instagram";
     const details = document.createElement("p");
-    details.textContent = post.caption || "Sem texto de legenda disponível.";
+    details.textContent = post.caption || "Legenda não disponível (o texto visível parece ser metadados da interface).";
     const relevance = document.createElement("p");
     relevance.textContent = "Relevância heurística: " + post.relevance.score + "/100" +
       (post.relevance.matchedTopics.length ? " · " + post.relevance.matchedTopics.join(", ") : " · sem temas reconhecidos") +

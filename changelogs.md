@@ -11,6 +11,11 @@
 - Corrigida a política CSP do Helmet para não atualizar pedidos HTTP do dashboard local para HTTPS em desenvolvimento. A diretiva `upgrade-insecure-requests` mantém-se ativa em produção.
 - Adicionado teste de API para garantir que a política CSP local não força HTTPS.
 
+## Correção adicional — 2026-12-29
+
+- O botão «Abrir Instagram no Safari» valida agora a palavra-passe do painel antes de chamar a API e direciona o utilizador para o campo em falta.
+- Adicionados logs de diagnóstico no browser para o clique, início do pedido, resposta HTTP e erros. A palavra-passe nunca é registada.
+
 ## 1. Objetivo do projeto
 
 Construir uma ferramenta privada para planear, preparar, analisar e publicar conteúdos do Instagram da BakePrice, com foco nos mercados de Portugal (PT) e Brasil (BR).

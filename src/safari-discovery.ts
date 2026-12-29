@@ -29,7 +29,7 @@ export function buildSafariVisiblePostsScript(maxItems = 25): string {
       if (!article) continue;
       const candidates = Array.from(article.querySelectorAll('span[dir="auto"],h1,h2'))
         .map((node) => clean(node.textContent))
-        .filter((text) => text.length >= 18 && text.length <= 1000 && !uiPattern.test(text));
+        .filter((text) => text.length >= 18 && text.length <= 1000 && !uiPattern.test(text) && !/suggested for you|liked by .+ and others|view all comments/i.test(text));
       const caption = candidates.sort((a, b) => b.length - a.length)[0] || "";
       const userLinks = Array.from(article.querySelectorAll('a[href^="/"]'));
       const usernameLink = userLinks.find((node) => {
@@ -69,7 +69,7 @@ export function cleanInstagramCaption(value: string): string {
   return value
     .split(/[\n\r]+/)
     .map((line) => line.replace(/\s+/g, " ").trim())
-    .filter((line) => line.length > 0 && !uiLine.test(line))
+    .filter((line) => line.length > 0 && !uiLine.test(line) && !/suggested for you|liked by .+ and others|view all comments/i.test(line))
     .join(" ")
     .slice(0, 1000);
 }

@@ -15,6 +15,8 @@ export function buildSafariVisiblePostsScript(maxItems = 25): string {
     const links = Array.from(document.querySelectorAll('a[href*="/p/"],a[href*="/reel/"],a[href*="/tv/"]'));
     const seen = new Set();
     const posts = [];
+    const clean = (value) => (value || "").replace(/\\s+/g, " ").trim();
+    const uiPattern = /^(follow|following|suggested for you|liked by|view all comments|see translation|more|less|sponsored|send message|contact|share|save|like|comment|repost|\d+[smhdw]|\d+ likes?|\d+ comments?)$/i;
     for (const link of links) {
       const url = new URL(link.href, location.href);
       if (url.hostname !== "www.instagram.com" && url.hostname !== "instagram.com") continue;
@@ -24,10 +26,18 @@ export function buildSafariVisiblePostsScript(maxItems = 25): string {
       if (seen.has(canonical)) continue;
       seen.add(canonical);
       const article = link.closest("article");
-      const text = (article?.innerText || "").replace(/\\s+/g, " ").trim();
-      const userLink = article?.querySelector('a[href^="/"][href*="/"]');
-      const username = (userLink?.getAttribute("href") || "").split("/").filter(Boolean)[0] || "";
-      posts.push({ username, postUrl: canonical, caption: text.slice(0, 1000) });
+      if (!article) continue;
+      const candidates = Array.from(article.querySelectorAll('span[dir="auto"],h1,h2'))
+        .map((node) => clean(node.textContent))
+        .filter((text) => text.length >= 18 && text.length <= 1000 && !uiPattern.test(text));
+      const caption = candidates.sort((a, b) => b.length - a.length)[0] || "";
+      const userLinks = Array.from(article.querySelectorAll('a[href^="/"]'));
+      const usernameLink = userLinks.find((node) => {
+        const path = new URL(node.href, location.href).pathname.split("/").filter(Boolean);
+        return path.length === 1 && !["explore", "reels", "direct", "accounts"].includes(path[0]);
+      });
+      const username = usernameLink ? new URL(usernameLink.href, location.href).pathname.split("/").filter(Boolean)[0] : "";
+      posts.push({ username, postUrl: canonical, caption });
       if (posts.length >= ${limit}) break;
     }
     return { url: location.href, posts };
@@ -54,9 +64,19 @@ end tell
 `.trim();
 }
 
+export function cleanInstagramCaption(value: string): string {
+  const uiLine = /^(follow|following|suggested for you|liked by|view all comments|see translation|more|less|sponsored|send message|contact|share|save|like|comment|repost|\\d+[smhdw]|\\d+ likes?|\\d+ comments?)$/i;
+  return value
+    .split(/[\\n\\r]+/)
+    .map((line) => line.replace(/\\s+/g, " ").trim())
+    .filter((line) => line.length > 0 && !uiLine.test(line))
+    .join(" ")
+    .slice(0, 1000);
+}
+
 export function parseSafariVisiblePosts(output: string): SafariDiscoveredPost[] {
   const parsed = JSON.parse(output.trim()) as { url?: unknown; posts?: unknown };
-  if (typeof parsed.url !== "string" || !/^https:\/\/(www\.)?instagram\.com\//.test(parsed.url)) {
+  if (typeof parsed.url !== "string" || !/^https:\\/\\/(www\\.)?instagram\\.com\\//.test(parsed.url)) {
     throw new Error("O Safari não está numa página do Instagram.");
   }
   if (!Array.isArray(parsed.posts)) return [];
@@ -68,13 +88,13 @@ export function parseSafariVisiblePosts(output: string): SafariDiscoveredPost[] 
     if (typeof item.postUrl !== "string" || typeof item.username !== "string") continue;
     const url = new URL(item.postUrl);
     if (!["instagram.com", "www.instagram.com"].includes(url.hostname)
-      || !/^\/(p|reel|tv)\/[A-Za-z0-9_-]+\/$/.test(url.pathname)
+      || !/^\\/(p|reel|tv)\\/[A-Za-z0-9_-]+\\/$/.test(url.pathname)
       || seen.has(item.postUrl)) continue;
     seen.add(item.postUrl);
     posts.push({
       username: item.username.replace(/[^A-Za-z0-9._]/g, "").slice(0, 30),
       postUrl: item.postUrl,
-      caption: typeof item.caption === "string" ? item.caption.slice(0, 1000) : "",
+      caption: typeof item.caption === "string" ? cleanInstagramCaption(item.caption) : "",
     });
   }
   return posts;

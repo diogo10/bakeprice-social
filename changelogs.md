@@ -2,9 +2,19 @@
 
 > Documento de referência do projeto. Atualizar este ficheiro sempre que houver alterações relevantes ao código, integrações, campanhas, decisões técnicas ou estado de publicação.
 >
-> Última atualização: 2026-12-23  
+> Última atualização: 2026-12-29  
 > Repositório: https://github.com/diogo10/bakeprice-social  
 > Branch principal: `main`
+
+## 0.1.2 — 2026-12-29
+
+- Corrigida a política CSP do Helmet para não atualizar pedidos HTTP do dashboard local para HTTPS em desenvolvimento. A diretiva `upgrade-insecure-requests` mantém-se ativa em produção.
+- Adicionado teste de API para garantir que a política CSP local não força HTTPS.
+
+## Correção adicional — 2026-12-29
+
+- O botão «Abrir Instagram no Safari» valida agora a palavra-passe do painel antes de chamar a API e direciona o utilizador para o campo em falta.
+- Adicionados logs de diagnóstico no browser para o clique, início do pedido, resposta HTTP e erros. A palavra-passe nunca é registada.
 
 ## 1. Objetivo do projeto
 
@@ -323,3 +333,165 @@ Este documento é um registo de continuidade do projeto, não uma garantia de qu
 - Limitação explicitada: nesta etapa o comando utiliza a campanha, imagem e legenda já configuradas no publicador. A geração automática de novos conteúdos e imagens com IA ainda não está implementada.
 - O computador precisa de estar ligado apenas durante a execução. A publicação continua a depender de Internet e de credenciais Composio válidas.
 - Não foram executados testes locais nesta alteração; a validação de typecheck/testes fica pendente após o utilizador atualizar o repositório.
+
+
+## 2026-12-28 — Fila local de interação manual com Instagram
+
+- Adicionada uma secção de interação manual ao dashboard.
+- O botão abre uma nova janela normal do Safari em macOS, preservando a sessão de navegação habitual.
+- O operador navega manualmente pelas páginas que já segue, copia o URL de uma publicação e adiciona-a à fila local.
+- Criada a tabela SQLite `instagram_engagement_queue`, com deduplicação por URL e estados `pending`, `reviewed`, `liked` e `skipped`.
+- Adicionados endpoints autenticados para abrir Safari, adicionar/listar oportunidades e atualizar estados.
+- Adicionado teste unitário para persistência em memória, deduplicação e transições de estado.
+- Documentado o fluxo em [docs/instagram-engagement.md](docs/instagram-engagement.md) e no README.
+
+### Decisões e limitações
+
+- Não foi implementada automação de likes, comentários ou follows. O estado `liked` só é registado depois de o operador executar manualmente o like no Instagram.
+- A descoberta automática do feed e da lista de contas seguidas não faz parte desta versão; a captura do URL é manual.
+- SafariDriver/WebDriver foi descartado para este caso porque a Apple isola as janelas de automação dos dados e cookies normais do Safari. A abertura é feita numa janela normal do Safari através de AppleScript.
+- A base de dados de engagement é local (`data/bakeprice-engagement.sqlite`) e não deve ser versionada.
+- A abertura automática do Safari só funciona quando o servidor do BakePrice corre localmente em macOS.
+
+
+
+### Ajuste de abertura do Instagram no Safari existente (2026-12-28)
+
+- O botão deixou de pedir ao Safari para criar sempre uma nova janela.
+- O AppleScript ativa o Safari e cria/seleciona um novo separador na janela da frente; só cria uma janela quando o Safari ainda não tem nenhuma.
+- O novo separador usa o perfil e a sessão normal do Safari. O BakePrice não controla nem lê o conteúdo desse separador.
+- Atualizados README e `docs/instagram-engagement.md` com o comportamento e as limitações.
+- Adicionado teste unitário para verificar a construção do AppleScript, incluindo o caso sem janelas abertas.
+- Não foram executados testes macOS/Safari neste ambiente. O utilizador irá fazer pull da branch e validar localmente; `npm run typecheck` e `npm test` permanecem por executar nesta alteração.
+
+
+### Diagnóstico read-only da sessão Safari autenticada (2026-12-29)
+
+- Adicionado `npm run diagnose:safari-session`, que abre o Instagram num separador do Safari normal e lê URL, título, estado de carregamento e presença do formulário de login.
+- O diagnóstico usa Apple Events no perfil/sessão normal do Safari; requer o menu Desenvolvimento e a opção «Permitir JavaScript a partir de Apple Events».
+- Não lê cookies, tokens ou armazenamento local e não executa likes, comentários, follows ou outras ações.
+- A indicação de sessão aparentemente autenticada é apenas heurística e não confirma a identidade da conta.
+- SafariDriver não foi usado porque gere uma sessão WebDriver separada e não permite anexar-se de forma suportada à janela normal já autenticada.
+- Adicionados testes unitários para a construção do script e interpretação dos resultados.
+- A execução real depende de validação local em macOS; não foi possível executá-la neste ambiente.
+
+
+### Descoberta read-only de publicações visíveis no Safari (2026-12-29)
+
+- Adicionado endpoint autenticado `POST /api/instagram/engagement/safari/discover`, que lê no Safari normal até 25 links de posts/reels/vídeos já visíveis na página (limite configurável de 1–50).
+- Recolhe URL, username quando disponível e texto visível do artigo; normaliza e deduplica URLs.
+- Adicionada interface para rever os resultados e adicionar individualmente cada publicação à fila SQLite. Nenhum resultado é guardado sem ação explícita do operador.
+- A relevância é uma pontuação heurística local por palavras-chave; não é IA e não envia conteúdo a serviços externos.
+- Não automatiza scroll, navegação por perfis, likes, comentários ou follows; não lê cookies, tokens ou armazenamento local.
+- Adicionados testes unitários para geração do script e validação/deduplicação dos resultados.
+- A validação real da recolha depende de Safari/Instagram em macOS; typecheck e suite completa ainda não foram executados neste ambiente.
+
+
+### Correção da seleção do separador Safari (2026-12-29)
+
+- A descoberta procura agora um separador do Instagram em todas as janelas abertas do Safari, em vez de assumir que o separador ativo da janela frontal é o Instagram.
+- Se não existir nenhum separador Instagram, devolve uma mensagem de diagnóstico explícita.
+- Adicionado teste unitário para a procura em todas as janelas e atualizado o guia de utilização.
+
+
+### Melhoria da extração e relevância do feed Safari (2026-12-29)
+
+- A extração privilegia agora texto de elementos `span[dir=auto]` dentro do artigo, em vez de copiar todo o texto do cartão, e tenta obter o username através de um link de perfil.
+- Filtra rótulos comuns da interface do Instagram (Follow, Suggested for you, Liked by, More, contagens isoladas, entre outros).
+- A pontuação heurística inclui penalizações para conteúdo de eventos/exposições e promoções genéricas, apresentando os sinais negativos encontrados.
+- Adicionados testes para limpeza de legendas e ruído da interface.
+- Continua a ser uma heurística local, não uma classificação por IA; o DOM do Instagram pode mudar e requer validação manual no Safari.
+
+
+### Correção de sintaxe na validação de URLs Safari (2026-12-29)
+
+- Corrigida a expressão regular de validação do URL do Instagram em `src/safari-discovery.ts`, que impedia o arranque do servidor com erro de transformação do TypeScript.
+- Reparado também o bloco de validação dos URLs de publicação para manter a verificação de host, caminho e duplicados.
+- A correção foi revista no código remoto; execução de `npm run typecheck` e `npm test` ainda pendente.
+
+
+### Filtro adicional de metadados de recomendações Instagram (2026-12-29)
+
+- A extração descarta agora candidatos de legenda que contenham rótulos como “Suggested for you”, “Liked by … and others” ou “View all comments”, mesmo quando aparecem concatenados com texto de localização.
+- A interface apresenta uma mensagem explícita quando não existe legenda fiável, em vez de mostrar metadados da interface como conteúdo.
+- Adicionado teste para o caso observado no feed (rótulo de recomendação seguido de nomes de cidades).
+
+
+### Ajuste da relevância BakePrice após validação do feed (2026-12-29)
+
+- Extraída a pontuação para `src/instagram-relevance.ts`, com pesos diferenciados para pastelaria, confeitaria, sobremesas, custos/preços e produção alimentar.
+- O username é usado apenas como sinal secundário quando acompanhado por contexto de legenda compatível; não determina sozinho a relevância.
+- Adicionada penalização para fornecedores de embalagens/impressão, eventos/exposições e promoções genéricas.
+- Termos vagos como “money” deixam de ser suficientes para classificar um post como custos e preços.
+- Adicionados testes para sobremesas, contas de pastelaria, fornecedores de embalagens e menções genéricas a dinheiro.
+
+
+### Classificação opcional por IA para descoberta Safari (2026-12-29)
+
+- Adicionado classificador opcional via OpenAI API (`OPENAI_API_KEY`, modelo configurável por `OPENAI_MODEL`, predefinição `gpt-4o-mini`).
+- A heurística local atua como primeiro filtro: apenas candidatos com score >= 15 e sem sinais negativos são enviados, em lote limitado a 25.
+- A IA devolve classe (relevant/maybe/irrelevant), score, confiança, motivo e ação sugerida; a interface apresenta a avaliação sem adicionar publicações automaticamente.
+- Sem API key, a descoberta continua a funcionar sem IA. A chave permanece no backend e nunca é exposta ao browser.
+- Apenas username, legenda limitada a 1.000 caracteres e URL são enviados à API; cookies, tokens e dados de autenticação não são lidos nem enviados.
+- Adicionados testes unitários para modo desativado, parsing, validação de URLs e erros do fornecedor.
+- Configuração, dados enviados, limites e custos documentados em `docs/instagram-ai-classification.md`.
+
+
+### Migração da classificação Safari para OpenCode + Nemotron (2026-12-29)
+
+- Removida a integração direta com Ollama/OpenAI da classificação Safari; o backend invoca o OpenCode CLI instalado localmente através de `opencode run --format json`.
+- Modelo predefinido: `opencode/nemotron-3.5-lightning-free`, configurável por `OPENCODE_MODEL`; ativação explícita por `OPENCODE_AI_ENABLED=true`.
+- Reutiliza a autenticação OpenCode Console existente; o BakePrice não guarda uma API key de IA.
+- A execução é feita a partir de uma pasta temporária e usa o agente `plan`; apenas username, legenda truncada (1.000 caracteres) e URL de posts elegíveis são enviados, até 25 por execução.
+- Atualizados README, `.env.example`, documentação e testes para o protocolo JSONL do CLI, validação das respostas e erros de execução.
+- Clarificado que o processo corre no Mac, mas a inferência é cloud através do OpenCode Console; o modelo gratuito pode estar disponível por tempo limitado.
+- A fila e as interações Instagram continuam locais e manuais; a IA apenas sugere classificações.
+- **Validação pendente:** `npm run typecheck`, `npm test` e chamada real no Mac com OpenCode autenticado e Nemotron selecionado.
+
+
+### Correção da apresentação da classificação IA no dashboard (2026-12-29)
+
+- Corrigida a renderização dos cartões de descoberta Safari: o bloco que apresentava o resultado IA tinha sido inserido por engano na renderização da fila, onde referenciava uma variável `post` inexistente.
+- A variável `ai` é agora criada dentro do cartão de descoberta, antes de ser adicionada ao DOM. A fila manual deixa de tentar renderizar informação de classificação.
+- Adicionado `opencode.jsonc` na raiz do projeto com Nemotron 3.5 Lightning Free como modelo predefinido e agente `plan`.
+- Corrigido também o import do modelo predefinido no backend.
+- Validação pendente: `npm run typecheck`, `npm test` e teste visual do dashboard no Mac.
+
+
+### Ajuste do filtro de classificação IA (2026-12-29)
+
+- Removido o bloqueio por score heurístico mínimo: todos os posts visíveis no Safari (até 25 por execução) são agora enviados ao classificador quando a IA está ativada.
+- A heurística continua a calcular relevância e sinais negativos, mas passa a ser contexto para a IA em vez de impedir a classificação. Isto permite ao Nemotron avaliar legendas ambíguas ou com score 0.
+- Quando a IA está desligada, o dashboard distingue esse estado de uma publicação ainda não classificada.
+- **Privacidade:** ao ativar a IA, usernames, legendas truncadas e URLs de todos os posts visíveis até ao limite são enviados ao OpenCode Console.
+- Validação pendente: typecheck, testes e chamada real no Mac.
+
+
+### Relevância comercial e feedback de carregamento da descoberta Safari (2026-12-29)
+
+- Afinado o prompt do Nemotron para reconhecer potencial de relação comercial com pastelarias, confeitarias, cake designers, padarias e cafés com produção própria, incluindo novos menus, lançamentos sazonais, desenvolvimento de produtos e encomendas, mesmo sem menção explícita a custos/preços.
+- Reforçado que contas pessoais/lifestyle e apelos genéricos para seguir não devem ser considerados oportunidades comerciais sem evidência do setor.
+- Adicionado indicador de carregamento acessível à descoberta Safari, com spinner, estado textual e tempo decorrido; a mensagem muda após 10 e 30 segundos sem simular percentagens de progresso.
+- O botão fica desativado durante o pedido e o indicador desaparece tanto em sucesso como em erro.
+- Atualizados testes do prompt e documentação.
+- Validação pendente: `npm run typecheck`, `npm test` e teste visual no Mac.
+
+
+### Adição automática à fila das publicações classificadas como relevant (2026-12-29)
+
+- Quando a classificação IA está ativa, os resultados `relevant` são adicionados automaticamente à fila SQLite local.
+- A nota de cada entrada regista score, confiança e justificação devolvidos pelo modelo.
+- URLs já existentes são deduplicados; a resposta da descoberta informa quantos itens foram adicionados e quantos já estavam na fila.
+- Resultados `maybe` e `irrelevant` não são adicionados automaticamente e permanecem para revisão manual.
+- A automatização não executa likes, comentários, follows nem ações na conta Instagram.
+- Atualizadas a documentação de classificação/interação e a mensagem de estado do dashboard.
+- Validação pendente: `npm run typecheck`, `npm test` e teste real no Mac.
+
+
+### Layout de administração do dashboard (2026-12-29)
+
+- Reorganizada a interface num layout de administração com navegação lateral à esquerda.
+- Criadas ligações para visão geral, interação Instagram, planeador editorial, biblioteca de rascunhos, preparação de publicação e próximas etapas.
+- O menu fica fixo no desktop e adapta-se a uma barra de navegação horizontal em ecrãs pequenos.
+- Mantidos os IDs dos controlos existentes para preservar os listeners e fluxos atuais.
+- Validação visual e testes automatizados pendentes.

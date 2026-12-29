@@ -20,7 +20,8 @@ export function scoreBakePriceRelevance(caption: string, username = ""): BakePri
   ] as const;
   const matchedTopics = topics.filter(([, pattern]) => pattern.test(text)).map(([name]) => name);
   const excludedSignals = negative.filter(([, pattern]) => pattern.test(text)).map(([name]) => name);
-  const baseScore = topics.reduce((sum, [name, pattern, weight]) => sum + (pattern.test(text) ? weight : 0), 0);
-  const score = Math.max(0, Math.min(100, baseScore - excludedSignals.length * 40));
+  const baseScore = topics.reduce((sum, [, pattern, weight]) => sum + (pattern.test(text) ? weight : 0), 0);
+  const handleHint = /doce|sweet|pastel|cake|bolo|bakery|patisserie/i.test(username) && /delicios[oa]|semana|novidade|menu|encomenda/i.test(caption);
+  const score = Math.max(0, Math.min(100, baseScore + (handleHint ? 15 : 0) - excludedSignals.length * 40));
   return { score, matchedTopics: [...matchedTopics], excludedSignals: [...excludedSignals] };
 }

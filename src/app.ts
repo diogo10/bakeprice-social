@@ -6,6 +6,10 @@ import { buildInstagramPerformanceComparison, compareWeeklySnapshots, createFile
 import { buildInstagramContentRecommendations, type ContentMarket } from "./instagram-recommendations.js";
 import { createEditorialRouter } from "./editorial-routes.js";
 import { createSqliteEditorialStore, type EditorialStore } from "./editorial-store.js";
+import { openInstagramInSafari, createSqliteInstagramEngagementStore, type InstagramEngagementStore, type EngagementStatus } from "./instagram-engagement.js";
+import { discoverVisibleInstagramPosts } from "./safari-discovery.js";
+import { scoreBakePriceRelevance } from "./instagram-relevance.js";
+import { classifyInstagramCandidates, DEFAULT_OPENCODE_MODEL } from "./instagram-ai-classifier.js";
 
 export interface InstagramServices {
   getInstagramConnectionDiagnostics: () => Promise<unknown>;
@@ -31,10 +35,19 @@ export function createApp(
   dashboardPassword = process.env.DASHBOARD_PASSWORD,
   snapshotStore: SnapshotStore = createFileSnapshotStore(),
   editorialStore: EditorialStore = createSqliteEditorialStore(":memory:"),
+  engagementStore: InstagramEngagementStore = createSqliteInstagramEngagementStore(":memory:"),
 ) {
   const app = express();
 
-  app.use(helmet());
+  // Local dashboard runs over HTTP; avoid CSP upgrading localhost assets to HTTPS.
+  // Keep the upgrade directive in production deployments served over HTTPS.
+  app.use(helmet({
+    contentSecurityPolicy: {
+      directives: {
+        "upgrade-insecure-requests": process.env.NODE_ENV === "production" ? [] : null,
+      },
+    },
+  }));
   app.use(express.json({ limit: "1mb" }));
   app.use(express.static("public"));
 
@@ -296,6 +309,138 @@ export function createApp(
       message: "Draft validated. No Instagram action was executed.",
       draft: parsed.data,
     });
+  });
+
+  // Human-reviewed local queue. This feature never calls Instagram like/comment tools.
+  const engagementInputSchema = z.object({
+    username: z.string().trim().min(1).max(30).regex(/^[A-Za-z0-9._@]+$/),
+    postUrl: z.string().url().refine((value) => {
+      try {
+        const url = new URL(value);
+        return (url.hostname === "instagram.com" || url.hostname === "www.instagram.com")
+          && /^\/(p|reel|tv)\/[A-Za-z0-9_-]+\/?$/.test(url.pathname);
+      } catch { return false; }
+    }, "Provide a valid Instagram post, reel or video URL."),
+    note: z.string().max(500).optional(),
+  });
+  const engagementStatusSchema = z.enum(["pending", "reviewed", "liked", "skipped"]);
+
+
+
+  app.post("/api/instagram/engagement/safari/open", requireDashboardPassword, async (_req, res) => {
+    try {
+      await openInstagramInSafari();
+      res.json({ ok: true, message: "Safari opened. Browse Instagram and add post URLs to the local review queue." });
+    } catch (error) {
+      res.status(400).json({ ok: false, error: safeErrorMessage(error) });
+    }
+  });
+
+  app.post("/api/instagram/engagement/safari/discover", requireDashboardPassword, async (req, res) => {
+    const maxItems = z.number().int().min(1).max(50).default(25).safeParse(req.body?.maxItems ?? 25);
+    if (!maxItems.success) {
+      res.status(400).json({ ok: false, error: "maxItems must be between 1 and 50." });
+      return;
+    }
+    try {
+      const posts = await discoverVisibleInstagramPosts(maxItems.data);
+      const scoredPosts = posts.map((post) => ({
+        ...post,
+        relevance: scoreBakePriceRelevance(post.caption, post.username),
+      }));
+      const eligible = scoredPosts; // A IA avalia todos os posts visíveis; a heurística é contexto, não um bloqueio.
+      let ai: Awaited<ReturnType<typeof classifyInstagramCandidates>> = {
+        configured: process.env.OPENCODE_AI_ENABLED === "true",
+        model: process.env.OPENCODE_MODEL || DEFAULT_OPENCODE_MODEL,
+        results: [],
+      };
+      if (process.env.OPENCODE_AI_ENABLED === "true" && eligible.length > 0) {
+        console.info(`[BakePrice] A classificar ${eligible.length} publicações com OpenCode (${ai.model}).`);
+        ai = await classifyInstagramCandidates(eligible, {
+          enabled: true,
+          model: process.env.OPENCODE_MODEL || DEFAULT_OPENCODE_MODEL,
+          command: process.env.OPENCODE_CLI || "opencode",
+        });
+      }
+      const aiByUrl = new Map(ai.results.map((result) => [result.postUrl, result]));
+      const existingQueueUrls = new Set(engagementStore.list().map((item) => item.postUrl));
+      let autoQueued = 0;
+      let alreadyQueued = 0;
+      for (const result of ai.results.filter((item) => item.label === "relevant")) {
+        if (existingQueueUrls.has(result.postUrl)) {
+          alreadyQueued += 1;
+          continue;
+        }
+        const candidate = scoredPosts.find((post) => post.postUrl === result.postUrl);
+        if (!candidate) continue;
+        engagementStore.add({
+          username: candidate.username,
+          postUrl: candidate.postUrl,
+          note: `Adicionada automaticamente pela IA: relevant ${result.score}/100, confiança ${result.confidence}/100. ${result.reason}`,
+        });
+        existingQueueUrls.add(result.postUrl);
+        autoQueued += 1;
+      }
+      if (autoQueued > 0 || alreadyQueued > 0) {
+        console.info("[BakePrice] Fila automática: publicações relevantes adicionadas.", { autoQueued, alreadyQueued });
+      }
+      res.json({
+        ok: true,
+        readOnly: true,
+        localOnly: !ai.configured,
+        classificationProvider: ai.configured ? "OpenCode Console" : null,
+        dataSentToCloud: ai.configured && ai.results.length > 0,
+        classification: ai.configured ? "ai_enabled" : "not_configured",
+        ai: { configured: ai.configured, model: ai.model, classified: ai.results.length, eligible: eligible.length, autoQueued, alreadyQueued },
+        posts: scoredPosts.map((post) => ({
+          ...post,
+          aiClassification: aiByUrl.get(post.postUrl) ?? null,
+          aiStatus: aiByUrl.has(post.postUrl) ? "classified" : ai.configured ? "not_classified" : "ai_disabled",
+        })),
+        message: "Only links currently visible in Safari were inspected. AI-relevant posts are automatically added to the local review queue; maybe and irrelevant posts are not added.",
+      });
+    } catch (error) {
+      console.error("[BakePrice] Erro na descoberta/classificação Safari:", error);
+      res.status(502).json({ ok: false, error: safeErrorMessage(error) });
+    }
+  });
+
+  app.get("/api/instagram/engagement/queue", requireDashboardPassword, (req, res) => {
+    const status = req.query.status;
+    if (status !== undefined && !engagementStatusSchema.safeParse(status).success) {
+      res.status(400).json({ ok: false, error: "Invalid queue status." });
+      return;
+    }
+    res.json({ ok: true, localOnly: true, items: engagementStore.list(status as EngagementStatus | undefined) });
+  });
+
+  app.post("/api/instagram/engagement/queue", requireDashboardPassword, (req, res) => {
+    const parsed = engagementInputSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ ok: false, error: parsed.error.flatten() });
+      return;
+    }
+    try {
+      const item = engagementStore.add(parsed.data);
+      res.status(201).json({ ok: true, localOnly: true, item });
+    } catch (error) {
+      res.status(500).json({ ok: false, error: safeErrorMessage(error) });
+    }
+  });
+
+  app.patch("/api/instagram/engagement/queue/:id", requireDashboardPassword, (req, res) => {
+    const parsed = engagementStatusSchema.safeParse(req.body?.status);
+    if (!parsed.success) {
+      res.status(400).json({ ok: false, error: "Invalid queue status." });
+      return;
+    }
+    const itemId = req.params.id;
+    const item = engagementStore.updateStatus(typeof itemId === "string" ? itemId : itemId[0] ?? "", parsed.data);
+    if (!item) {
+      res.status(404).json({ ok: false, error: "Queue item not found." });
+      return;
+    }
+    res.json({ ok: true, localOnly: true, item });
   });
 
   app.use(createEditorialRouter(services, dashboardPassword, editorialStore));

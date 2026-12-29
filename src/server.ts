@@ -10,10 +10,12 @@ import {
 } from "./composio.js";
 import { createApp } from "./app.js";
 import { createSqliteEditorialStore } from "./editorial-store.js";
+import { createSqliteInstagramEngagementStore } from "./instagram-engagement.js";
 
 const port = Number(process.env.PORT ?? 3000);
 
 const editorialStore = createSqliteEditorialStore(process.env.BAKEPRICE_DATABASE_PATH ?? "data/bakeprice-editorial.sqlite");
+const engagementStore = createSqliteInstagramEngagementStore(process.env.BAKEPRICE_ENGAGEMENT_DATABASE_PATH ?? "data/bakeprice-engagement.sqlite");
 editorialStore.saveCampaign({
   id: "bakeprice-comeback-pt-2026-12",
   market: "PT",
@@ -43,7 +45,7 @@ const app = createApp({
   getInstagramProfile,
   getInstagramRecentMedia,
   getInstagramOverview,
-}, undefined, undefined, editorialStore);
+}, undefined, undefined, editorialStore, engagementStore);
 
 app.listen(port, () => {
   console.log(`BakePrice Social listening on http://localhost:${port}`);

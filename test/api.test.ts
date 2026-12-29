@@ -93,6 +93,21 @@ describe("BakePrice Social API", () => {
     });
   });
 
+  it("does not upgrade local dashboard asset requests to HTTPS", async () => {
+    const previousNodeEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = "development";
+    let base: string;
+    try {
+      base = await startServer();
+    } finally {
+      if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = previousNodeEnv;
+    }
+    const response = await fetch(base);
+    const policy = response.headers.get("content-security-policy") ?? "";
+    assert.doesNotMatch(policy, /upgrade-insecure-requests/i);
+  });
+
   it("fails closed when the dashboard password is not configured", async () => {
     const base = await startServer("");
     const response = await fetch(`${base}/api/instagram/connection`);

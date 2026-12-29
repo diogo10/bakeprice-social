@@ -18,3 +18,8 @@ data/*.db-shm
 
 # Local execution logs (never commit runtime data)
 logs/*.jsonl
+
+# Local Instagram engagement queue (contains operator-curated URLs/notes)
+data/bakeprice-engagement.sqlite
+data/bakeprice-engagement.sqlite-wal
+data/bakeprice-engagement.sqlite-shm

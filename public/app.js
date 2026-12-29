@@ -495,3 +495,226 @@ document.querySelector("#show-draft-history")?.addEventListener("click", async (
     ).join("\\n\\n") || "Sem eventos.";
   } catch (error) { output.textContent = error instanceof Error ? error.message : "Falha ao consultar histórico."; }
 });
+
+
+// Manual Instagram engagement queue. All Instagram interactions remain human-operated.
+const engagementStatus = document.querySelector("#engagement-status");
+function showEngagementStatus(message, isError = false) {
+  engagementStatus.hidden = false;
+  engagementStatus.textContent = message;
+  engagementStatus.dataset.state = isError ? "error" : "success";
+}
+function engagementHeaders(json = false) {
+  const headers = { "x-dashboard-password": document.querySelector("#password")?.value || "" };
+  if (json) headers["content-type"] = "application/json";
+  return headers;
+}
+async function refreshEngagementQueue() {
+  const list = document.querySelector("#engagement-queue");
+  const password = document.querySelector("#password")?.value;
+  if (!password) { showEngagementStatus("Introduz primeiro a palavra-passe do painel.", true); return; }
+  list.textContent = "A carregar fila…";
+  try {
+    const response = await fetch("/api/instagram/engagement/queue", { headers: engagementHeaders() });
+    const body = await response.json();
+    if (!response.ok || body.ok !== true) throw new Error(body.error || "Falha ao carregar fila.");
+    list.replaceChildren();
+    if (!body.items.length) { list.textContent = "Ainda não existem publicações na fila."; return; }
+    for (const item of body.items) {
+      const card = document.createElement("article");
+      card.className = "panel";
+      const heading = document.createElement("strong");
+      heading.textContent = "@" + item.username + " · " + item.status.toUpperCase();
+      const link = document.createElement("a");
+      link.href = item.postUrl;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "Abrir publicação no Instagram";
+      const note = document.createElement("p");
+      note.className = "muted";
+      note.textContent = item.note || "";
+      card.append(heading, document.createElement("br"), link, note);
+      for (const [status, label] of [["reviewed", "Revista"], ["liked", "Like feito manualmente"], ["skipped", "Ignorar"]]) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = label;
+        button.addEventListener("click", async () => {
+          try {
+            const update = await fetch("/api/instagram/engagement/queue/" + encodeURIComponent(item.id), {
+              method: "PATCH", headers: engagementHeaders(true), body: JSON.stringify({ status }),
+            });
+            const result = await update.json();
+            if (!update.ok || result.ok !== true) throw new Error(result.error || "Falha ao atualizar.");
+            await refreshEngagementQueue();
+          } catch (error) { showEngagementStatus(error instanceof Error ? error.message : "Falha ao atualizar fila.", true); }
+        });
+        card.append(button);
+      }
+      list.append(card);
+    }
+    showEngagementStatus(body.items.length + " publicação(ões) na fila local.");
+  } catch (error) {
+    list.textContent = "";
+    showEngagementStatus(error instanceof Error ? error.message : "Falha ao carregar fila.", true);
+  }
+}
+document.querySelector("#open-instagram-safari")?.addEventListener("click", async (event) => {
+  const button = event.currentTarget;
+  const password = document.querySelector("#password")?.value?.trim() || "";
+  console.info("[BakePrice] Instagram Safari: click recebido.");
+
+  if (!password) {
+    console.warn("[BakePrice] Instagram Safari: pedido cancelado — palavra-passe do painel em falta.");
+    showEngagementStatus("Introduz primeiro a palavra-passe do painel, na secção «Área de preparação de conteúdos», e tenta novamente.", true);
+    document.querySelector("#password")?.focus();
+    return;
+  }
+
+  button.disabled = true;
+  console.info("[BakePrice] Instagram Safari: a enviar pedido para /api/instagram/engagement/safari/open.");
+  try {
+    const response = await fetch("/api/instagram/engagement/safari/open", { method: "POST", headers: engagementHeaders() });
+    const body = await response.json().catch(() => ({}));
+    console.info("[BakePrice] Instagram Safari: resposta recebida.", { status: response.status, ok: response.ok, body });
+    if (!response.ok || body.ok !== true) throw new Error(body.error || `Pedido recusado (HTTP ${response.status}).`);
+    console.info("[BakePrice] Instagram Safari: pedido concluído com sucesso.");
+    showEngagementStatus("Safari aberto. Usa a tua sessão normal e copia os URLs das publicações que queres rever.");
+  } catch (error) {
+    console.error("[BakePrice] Instagram Safari: falha ao abrir o Safari.", error);
+    showEngagementStatus(error instanceof Error ? error.message : "Falha ao abrir Safari.", true);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+function renderSafariDiscovery(posts) {
+  const output = document.querySelector("#safari-discovery-results");
+  output.replaceChildren();
+  if (!posts.length) {
+    output.textContent = "Não foram encontrados links de publicações visíveis. Abre o feed ou um perfil no Safari, faz scroll manualmente e tenta novamente.";
+    return;
+  }
+  for (const post of posts) {
+    const card = document.createElement("article");
+    card.className = "draft-list-item";
+    const heading = document.createElement("strong");
+    heading.textContent = post.username ? "@" + post.username : "Publicação Instagram";
+    const details = document.createElement("p");
+    details.textContent = post.caption || "Legenda não disponível (o texto visível parece ser metadados da interface).";
+    const relevance = document.createElement("p");
+    relevance.textContent = "Relevância heurística: " + post.relevance.score + "/100" +
+      (post.relevance.matchedTopics.length ? " · " + post.relevance.matchedTopics.join(", ") : " · sem temas reconhecidos") +
+      (post.relevance.excludedSignals?.length ? " · sinais negativos: " + post.relevance.excludedSignals.join(", ") : "");
+    const ai = document.createElement("p");
+    if (post.aiClassification) {
+      const result = post.aiClassification;
+      ai.textContent = "IA: " + result.label + " · " + result.score + "/100 · confiança " + result.confidence + "/100 · " + result.reason;
+    } else if (post.aiStatus === "filtered_by_heuristic") {
+      ai.textContent = "IA: não analisada (filtrada pela heurística inicial).";
+    } else {
+      ai.textContent = "IA: não configurada ou resultado indisponível.";
+    }
+    const link = document.createElement("a");
+    link.href = post.postUrl;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = post.postUrl;
+    const add = document.createElement("button");
+    add.type = "button";
+    add.textContent = "Adicionar à fila";
+    add.addEventListener("click", async () => {
+      try {
+        const response = await fetch("/api/instagram/engagement/queue", {
+          method: "POST",
+          headers: engagementHeaders(true),
+          body: JSON.stringify({
+            username: post.username || "unknown",
+            postUrl: post.postUrl,
+            note: ("Descoberta no Safari · heurística " + post.relevance.score + "/100" + (post.aiClassification ? " · IA " + post.aiClassification.label + " " + post.aiClassification.score + "/100: " + post.aiClassification.reason : "")).slice(0, 500),
+          }),
+        });
+        const body = await response.json();
+        if (!response.ok || body.ok !== true) throw new Error(typeof body.error === "string" ? body.error : "Falha ao adicionar.");
+        add.disabled = true;
+        add.textContent = "Na fila";
+        await refreshEngagementQueue();
+      } catch (error) {
+        showEngagementStatus(error instanceof Error ? error.message : "Falha ao adicionar à fila.", true);
+      }
+    });
+    card.append(heading, details, relevance, ai, link, add);
+    output.append(card);
+  }
+}
+
+document.querySelector("#discover-instagram-posts")?.addEventListener("click", async (event) => {
+  const button = event.currentTarget;
+  const password = document.querySelector("#password")?.value?.trim() || "";
+  const output = document.querySelector("#safari-discovery-results");
+  const loading = document.querySelector("#safari-discovery-loading");
+  const loadingText = document.querySelector("#safari-discovery-loading-text");
+  const elapsedText = document.querySelector("#safari-discovery-elapsed");
+  output.hidden = false;
+  if (!password) {
+    showEngagementStatus("Introduz primeiro a palavra-passe do painel.", true);
+    document.querySelector("#password")?.focus();
+    return;
+  }
+  button.disabled = true;
+  button.textContent = "A analisar publicações…";
+  loading.hidden = false;
+  loadingText.textContent = "A ler as publicações visíveis no Safari e a iniciar o Nemotron…";
+  elapsedText.textContent = "Tempo decorrido: 0 s";
+  output.replaceChildren();
+  const startedAt = Date.now();
+  let seconds = 0;
+  const progressTimer = setInterval(() => {
+    seconds = Math.floor((Date.now() - startedAt) / 1000);
+    elapsedText.textContent = "Tempo decorrido: " + seconds + " s";
+    if (seconds >= 30) {
+      loadingText.textContent = "O Nemotron ainda está a analisar. A chamada continua ativa; não feches esta página.";
+    } else if (seconds >= 10) {
+      loadingText.textContent = "A aguardar a resposta do Nemotron através do OpenCode…";
+    }
+  }, 1000);
+  console.info("[BakePrice] Safari discovery: a pedir links visíveis.");
+  try {
+    const response = await fetch("/api/instagram/engagement/safari/discover", {
+      method: "POST",
+      headers: engagementHeaders(true),
+      body: JSON.stringify({ maxItems: 25 }),
+    });
+    const body = await response.json();
+    if (!response.ok || body.ok !== true || body.readOnly !== true) throw new Error(body.error || `Falha na descoberta (HTTP ${response.status}).`);
+    renderSafariDiscovery(body.posts || []);
+    showEngagementStatus((body.posts || []).length + " publicação(ões) visíveis encontradas. " + (body.ai?.configured ? "IA classificou " + body.ai.classified + " de " + body.ai.eligible + " candidatas. " + (body.ai.autoQueued || 0) + " relevante(s) adicionada(s) automaticamente à fila." + ((body.ai.alreadyQueued || 0) ? " " + body.ai.alreadyQueued + " já estavam na fila." : "") + " As classificações maybe ficam para revisão manual." : "IA não configurada; a heurística local foi aplicada. Nenhuma publicação foi adicionada automaticamente."));
+    console.info("[BakePrice] Safari discovery: resultados recebidos.", { count: (body.posts || []).length, classified: body.ai?.classified ?? 0, elapsedSeconds: seconds });
+  } catch (error) {
+    output.textContent = "";
+    showEngagementStatus(error instanceof Error ? error.message : "Falha na descoberta.", true);
+    console.error("[BakePrice] Safari discovery falhou.", error);
+  } finally {
+    clearInterval(progressTimer);
+    loading.hidden = true;
+    button.disabled = false;
+    button.textContent = "Encontrar publicações visíveis no Safari";
+  }
+});
+
+document.querySelector("#add-engagement-item")?.addEventListener("click", async () => {
+  const username = document.querySelector("#engagement-username").value.trim();
+  const postUrl = document.querySelector("#engagement-post-url").value.trim();
+  const note = document.querySelector("#engagement-note").value.trim();
+  try {
+    const response = await fetch("/api/instagram/engagement/queue", {
+      method: "POST", headers: engagementHeaders(true), body: JSON.stringify({ username, postUrl, note }),
+    });
+    const body = await response.json();
+    if (!response.ok || body.ok !== true) throw new Error(typeof body.error === "string" ? body.error : "Verifica o utilizador e o URL da publicação.");
+    document.querySelector("#engagement-post-url").value = "";
+    document.querySelector("#engagement-note").value = "";
+    showEngagementStatus("Publicação guardada na fila local. Não foi executada qualquer ação no Instagram.");
+    await refreshEngagementQueue();
+  } catch (error) { showEngagementStatus(error instanceof Error ? error.message : "Falha ao adicionar publicação.", true); }
+});
+document.querySelector("#refresh-engagement-queue")?.addEventListener("click", refreshEngagementQueue);

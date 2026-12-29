@@ -41,7 +41,7 @@ export function parseSafariSessionDiagnostic(output: string): SafariSessionDiagn
     readyState?: unknown;
     loginFormVisible?: unknown;
   };
-  if (typeof parsed.url !== "string" || !/^https:\/\/(www\\.)?instagram\\.com\//.test(parsed.url)) {
+  if (typeof parsed.url !== "string" || !/^https:\/\/(www\.)?instagram\.com\//.test(parsed.url)) {
     throw new Error("Safari não devolveu um URL válido do Instagram.");
   }
   const loginFormVisible = parsed.loginFormVisible === true;

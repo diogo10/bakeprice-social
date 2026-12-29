@@ -525,7 +525,16 @@ async function refreshEngagementQueue() {
       card.className = "panel";
       const heading = document.createElement("strong");
       heading.textContent = "@" + item.username + " · " + item.status.toUpperCase();
-      const link = document.createElement("a");
+      const ai = document.createElement("p");
+    if (post.aiClassification) {
+      const result = post.aiClassification;
+      ai.textContent = "IA: " + result.label + " · " + result.score + "/100 · confiança " + result.confidence + "/100 · " + result.reason;
+    } else if (post.aiStatus === "filtered_by_heuristic") {
+      ai.textContent = "IA: não analisada (filtrada pela heurística inicial).";
+    } else {
+      ai.textContent = "IA: não configurada ou resultado indisponível.";
+    }
+    const link = document.createElement("a");
       link.href = item.postUrl;
       link.target = "_blank";
       link.rel = "noopener noreferrer";
@@ -633,7 +642,7 @@ function renderSafariDiscovery(posts) {
         showEngagementStatus(error instanceof Error ? error.message : "Falha ao adicionar à fila.", true);
       }
     });
-    card.append(heading, details, relevance, link, add);
+    card.append(heading, details, relevance, ai, link, add);
     output.append(card);
   }
 }

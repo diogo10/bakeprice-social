@@ -49,7 +49,7 @@ A abertura é feita por AppleScript (`osascript`) no macOS, pedindo ao Safari no
 
 Para validar acesso de leitura à sessão normal do Safari, usa `npm run diagnose:safari-session` (ver [docs/diagnose-safari-session.md](diagnose-safari-session.md)). O diagnóstico usa Apple Events e a opção Safari «Permitir JavaScript a partir de Apple Events»; não usa SafariDriver, porque este gere uma sessão WebDriver separada e não permite anexar-se de forma suportada à janela normal já autenticada.
 
-A funcionalidade não dá likes, não comenta, não segue contas, não executa ações em background e não tenta contornar limites, CAPTCHA ou controlos da plataforma. O estado **Like feito manualmente** é apenas um registo de que o operador já realizou a ação fora do BakePrice.
+As publicações classificadas como `relevant` pela IA podem ser adicionadas automaticamente à fila local durante a descoberta; a fila continua a ser uma lista de revisão manual. A funcionalidade não dá likes, não comenta, não segue contas, não executa ações em background e não tenta contornar limites, CAPTCHA ou controlos da plataforma. O estado **Like feito manualmente** é apenas um registo de que o operador já realizou a ação fora do BakePrice.
 
 ## Validação
 

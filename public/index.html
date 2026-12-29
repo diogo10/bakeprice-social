@@ -45,6 +45,9 @@
     <h2>Instagram — interação manual</h2>
     <p class="muted">Abre o Instagram numa janela normal do Safari para reutilizar a tua sessão. Navega pelas páginas que já segues, copia o URL de uma publicação e adiciona-a à fila. O BakePrice não dá likes nem executa ações na conta.</p>
     <button id="open-instagram-safari" type="button">Abrir Instagram no Safari</button>
+    <button id="discover-instagram-posts" type="button">Encontrar publicações visíveis no Safari</button>
+    <p class="muted">A descoberta lê apenas os links que já estão visíveis na página atual. Faz scroll manualmente no Safari para carregar mais resultados. A relevância é uma pontuação heurística, não uma classificação por IA.</p>
+    <div id="safari-discovery-results" hidden aria-live="polite"></div>
     <div class="row">
       <div><label for="engagement-username">Página / utilizador</label><input id="engagement-username" type="text" maxlength="30" placeholder="@nome_da_pagina"></div>
       <div><label for="engagement-post-url">URL da publicação</label><input id="engagement-post-url" type="url" placeholder="https://www.instagram.com/p/..." required></div>

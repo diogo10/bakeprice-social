@@ -385,3 +385,10 @@ Este documento é um registo de continuidade do projeto, não uma garantia de qu
 - Não automatiza scroll, navegação por perfis, likes, comentários ou follows; não lê cookies, tokens ou armazenamento local.
 - Adicionados testes unitários para geração do script e validação/deduplicação dos resultados.
 - A validação real da recolha depende de Safari/Instagram em macOS; typecheck e suite completa ainda não foram executados neste ambiente.
+
+
+### Correção da seleção do separador Safari (2026-12-29)
+
+- A descoberta procura agora um separador do Instagram em todas as janelas abertas do Safari, em vez de assumir que o separador ativo da janela frontal é o Instagram.
+- Se não existir nenhum separador Instagram, devolve uma mensagem de diagnóstico explícita.
+- Adicionado teste unitário para a procura em todas as janelas e atualizado o guia de utilização.

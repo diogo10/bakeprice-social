@@ -23,8 +23,8 @@ Sem `OPENCODE_AI_ENABLED=true`, a descoberta usa apenas a pontuação heurístic
 
 1. A descoberta recolhe apenas os links e texto já visíveis no Safari.
 2. A heurística local calcula a relevância inicial.
-3. Só candidatos com pontuação mínima de 15 e sem sinais negativos seguem para IA.
-4. Os candidatos são enviados em lote, até 25 por execução; usernames têm até 30 caracteres e legendas até 1.000 caracteres.
+3. Todos os posts visíveis seguem para IA (máximo de 25 por execução). A pontuação heurística e os sinais negativos são enviados como contexto, não como filtro eliminatório.
+4. Os candidatos são enviados em lote, até 25 por execução; usernames têm até 30 caracteres e legendas até 1.000 caracteres. Assim, publicações com pontuação heurística 0 também podem ser avaliadas pelo modelo.
 5. O OpenCode devolve classe (`relevant`, `maybe`, `irrelevant`), pontuação, confiança, motivo curto e ação sugerida (`review` ou `skip`).
 6. O dashboard apresenta a avaliação. O utilizador continua a decidir manualmente se adiciona uma publicação à fila.
 

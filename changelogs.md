@@ -415,3 +415,12 @@ Este documento é um registo de continuidade do projeto, não uma garantia de qu
 - A extração descarta agora candidatos de legenda que contenham rótulos como “Suggested for you”, “Liked by … and others” ou “View all comments”, mesmo quando aparecem concatenados com texto de localização.
 - A interface apresenta uma mensagem explícita quando não existe legenda fiável, em vez de mostrar metadados da interface como conteúdo.
 - Adicionado teste para o caso observado no feed (rótulo de recomendação seguido de nomes de cidades).
+
+
+### Ajuste da relevância BakePrice após validação do feed (2026-12-29)
+
+- Extraída a pontuação para `src/instagram-relevance.ts`, com pesos diferenciados para pastelaria, confeitaria, sobremesas, custos/preços e produção alimentar.
+- O username é usado apenas como sinal secundário quando acompanhado por contexto de legenda compatível; não determina sozinho a relevância.
+- Adicionada penalização para fornecedores de embalagens/impressão, eventos/exposições e promoções genéricas.
+- Termos vagos como “money” deixam de ser suficientes para classificar um post como custos e preços.
+- Adicionados testes para sobremesas, contas de pastelaria, fornecedores de embalagens e menções genéricas a dinheiro.

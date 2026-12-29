@@ -560,14 +560,31 @@ async function refreshEngagementQueue() {
 }
 document.querySelector("#open-instagram-safari")?.addEventListener("click", async (event) => {
   const button = event.currentTarget;
+  const password = document.querySelector("#password")?.value?.trim() || "";
+  console.info("[BakePrice] Instagram Safari: click recebido.");
+
+  if (!password) {
+    console.warn("[BakePrice] Instagram Safari: pedido cancelado — palavra-passe do painel em falta.");
+    showEngagementStatus("Introduz primeiro a palavra-passe do painel, na secção «Área de preparação de conteúdos», e tenta novamente.", true);
+    document.querySelector("#password")?.focus();
+    return;
+  }
+
   button.disabled = true;
+  console.info("[BakePrice] Instagram Safari: a enviar pedido para /api/instagram/engagement/safari/open.");
   try {
     const response = await fetch("/api/instagram/engagement/safari/open", { method: "POST", headers: engagementHeaders() });
-    const body = await response.json();
-    if (!response.ok || body.ok !== true) throw new Error(body.error || "Não foi possível abrir o Safari.");
+    const body = await response.json().catch(() => ({}));
+    console.info("[BakePrice] Instagram Safari: resposta recebida.", { status: response.status, ok: response.ok, body });
+    if (!response.ok || body.ok !== true) throw new Error(body.error || `Pedido recusado (HTTP ${response.status}).`);
+    console.info("[BakePrice] Instagram Safari: pedido concluído com sucesso.");
     showEngagementStatus("Safari aberto. Usa a tua sessão normal e copia os URLs das publicações que queres rever.");
-  } catch (error) { showEngagementStatus(error instanceof Error ? error.message : "Falha ao abrir Safari.", true); }
-  finally { button.disabled = false; }
+  } catch (error) {
+    console.error("[BakePrice] Instagram Safari: falha ao abrir o Safari.", error);
+    showEngagementStatus(error instanceof Error ? error.message : "Falha ao abrir Safari.", true);
+  } finally {
+    button.disabled = false;
+  }
 });
 document.querySelector("#add-engagement-item")?.addEventListener("click", async () => {
   const username = document.querySelector("#engagement-username").value.trim();

@@ -486,3 +486,12 @@ Este documento é um registo de continuidade do projeto, não uma garantia de qu
 - A automatização não executa likes, comentários, follows nem ações na conta Instagram.
 - Atualizadas a documentação de classificação/interação e a mensagem de estado do dashboard.
 - Validação pendente: `npm run typecheck`, `npm test` e teste real no Mac.
+
+
+### Layout de administração do dashboard (2026-12-29)
+
+- Reorganizada a interface num layout de administração com navegação lateral à esquerda.
+- Criadas ligações para visão geral, interação Instagram, planeador editorial, biblioteca de rascunhos, preparação de publicação e próximas etapas.
+- O menu fica fixo no desktop e adapta-se a uma barra de navegação horizontal em ecrãs pequenos.
+- Mantidos os IDs dos controlos existentes para preservar os listeners e fluxos atuais.
+- Validação visual e testes automatizados pendentes.

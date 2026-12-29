@@ -392,3 +392,12 @@ Este documento é um registo de continuidade do projeto, não uma garantia de qu
 - A descoberta procura agora um separador do Instagram em todas as janelas abertas do Safari, em vez de assumir que o separador ativo da janela frontal é o Instagram.
 - Se não existir nenhum separador Instagram, devolve uma mensagem de diagnóstico explícita.
 - Adicionado teste unitário para a procura em todas as janelas e atualizado o guia de utilização.
+
+
+### Melhoria da extração e relevância do feed Safari (2026-12-29)
+
+- A extração privilegia agora texto de elementos `span[dir=auto]` dentro do artigo, em vez de copiar todo o texto do cartão, e tenta obter o username através de um link de perfil.
+- Filtra rótulos comuns da interface do Instagram (Follow, Suggested for you, Liked by, More, contagens isoladas, entre outros).
+- A pontuação heurística inclui penalizações para conteúdo de eventos/exposições e promoções genéricas, apresentando os sinais negativos encontrados.
+- Adicionados testes para limpeza de legendas e ruído da interface.
+- Continua a ser uma heurística local, não uma classificação por IA; o DOM do Instagram pode mudar e requer validação manual no Safari.

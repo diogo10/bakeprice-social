@@ -25,7 +25,8 @@
     "test:integration:editorial-markets": "tsx scripts/test-editorial-markets-integration.ts",
     "post:instagram": "tsx scripts/post-instagram.ts",
     "diagnose:instagram-publish": "tsx scripts/diagnose-instagram-publish.ts",
-    "campaign": "tsx scripts/post-instagram.ts"
+    "campaign": "tsx scripts/post-instagram.ts",
+    "diagnose:safari-session": "tsx scripts/diagnose-safari-session.ts"
   },
   "dependencies": {
     "@composio/core": "0.36.0",

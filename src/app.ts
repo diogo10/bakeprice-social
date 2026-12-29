@@ -349,11 +349,11 @@ export function createApp(
         relevance: scoreBakePriceRelevance(post.caption, post.username),
       }));
       const eligible = scoredPosts.filter((post) => post.relevance.score >= 15 && post.relevance.excludedSignals.length === 0);
-      let ai: Awaited<ReturnType<typeof classifyInstagramCandidates>> = { configured: Boolean(process.env.OPENAI_API_KEY), model: process.env.OPENAI_MODEL || "gpt-4o-mini", results: [] };
-      if (process.env.OPENAI_API_KEY && eligible.length > 0) {
+      let ai: Awaited<ReturnType<typeof classifyInstagramCandidates>> = { configured: Boolean(process.env.OLLAMA_BASE_URL), model: process.env.OLLAMA_MODEL || "qwen2.5:3b", results: [] };
+      if (process.env.OLLAMA_BASE_URL && eligible.length > 0) {
         ai = await classifyInstagramCandidates(eligible, {
-          apiKey: process.env.OPENAI_API_KEY,
-          model: process.env.OPENAI_MODEL || "gpt-4o-mini",
+          baseUrl: process.env.OLLAMA_BASE_URL,
+          model: process.env.OLLAMA_MODEL || "qwen2.5:3b",
         });
       }
       const aiByUrl = new Map(ai.results.map((result) => [result.postUrl, result]));

@@ -603,7 +603,8 @@ function renderSafariDiscovery(posts) {
     details.textContent = post.caption || "Sem texto de legenda disponível.";
     const relevance = document.createElement("p");
     relevance.textContent = "Relevância heurística: " + post.relevance.score + "/100" +
-      (post.relevance.matchedTopics.length ? " · " + post.relevance.matchedTopics.join(", ") : " · sem temas reconhecidos");
+      (post.relevance.matchedTopics.length ? " · " + post.relevance.matchedTopics.join(", ") : " · sem temas reconhecidos") +
+      (post.relevance.excludedSignals?.length ? " · sinais negativos: " + post.relevance.excludedSignals.join(", ") : "");
     const link = document.createElement("a");
     link.href = post.postUrl;
     link.target = "_blank";

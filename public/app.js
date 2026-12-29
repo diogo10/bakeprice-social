@@ -525,16 +525,7 @@ async function refreshEngagementQueue() {
       card.className = "panel";
       const heading = document.createElement("strong");
       heading.textContent = "@" + item.username + " · " + item.status.toUpperCase();
-      const ai = document.createElement("p");
-    if (post.aiClassification) {
-      const result = post.aiClassification;
-      ai.textContent = "IA: " + result.label + " · " + result.score + "/100 · confiança " + result.confidence + "/100 · " + result.reason;
-    } else if (post.aiStatus === "filtered_by_heuristic") {
-      ai.textContent = "IA: não analisada (filtrada pela heurística inicial).";
-    } else {
-      ai.textContent = "IA: não configurada ou resultado indisponível.";
-    }
-    const link = document.createElement("a");
+      const link = document.createElement("a");
       link.href = item.postUrl;
       link.target = "_blank";
       link.rel = "noopener noreferrer";
@@ -614,6 +605,15 @@ function renderSafariDiscovery(posts) {
     relevance.textContent = "Relevância heurística: " + post.relevance.score + "/100" +
       (post.relevance.matchedTopics.length ? " · " + post.relevance.matchedTopics.join(", ") : " · sem temas reconhecidos") +
       (post.relevance.excludedSignals?.length ? " · sinais negativos: " + post.relevance.excludedSignals.join(", ") : "");
+    const ai = document.createElement("p");
+    if (post.aiClassification) {
+      const result = post.aiClassification;
+      ai.textContent = "IA: " + result.label + " · " + result.score + "/100 · confiança " + result.confidence + "/100 · " + result.reason;
+    } else if (post.aiStatus === "filtered_by_heuristic") {
+      ai.textContent = "IA: não analisada (filtrada pela heurística inicial).";
+    } else {
+      ai.textContent = "IA: não configurada ou resultado indisponível.";
+    }
     const link = document.createElement("a");
     link.href = post.postUrl;
     link.target = "_blank";

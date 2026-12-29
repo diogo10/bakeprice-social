@@ -47,7 +47,7 @@ URLs aceites: `instagram.com/p/...`, `instagram.com/reel/...` e `instagram.com/t
 
 A abertura é feita por AppleScript (`osascript`) no macOS, pedindo ao Safari normal que crie um separador na janela da frente e o selecione. Assim, o separador usa o perfil e a sessão que já existem no Safari. O BakePrice não controla esse separador, não lê automaticamente o feed, a lista de contas seguidas nem o DOM do Instagram. A captura dos URLs continua manual.
 
-Não usamos SafariDriver nem um browser E2E separado neste fluxo: essas sessões não são a janela normal do Safari e não reutilizam automaticamente os respetivos cookies/sessões.
+Para validar acesso de leitura à sessão normal do Safari, usa `npm run diagnose:safari-session` (ver [docs/diagnose-safari-session.md](diagnose-safari-session.md)). O diagnóstico usa Apple Events e a opção Safari «Permitir JavaScript a partir de Apple Events»; não usa SafariDriver, porque este gere uma sessão WebDriver separada e não permite anexar-se de forma suportada à janela normal já autenticada.
 
 A funcionalidade não dá likes, não comenta, não segue contas, não executa ações em background e não tenta contornar limites, CAPTCHA ou controlos da plataforma. O estado **Like feito manualmente** é apenas um registo de que o operador já realizou a ação fora do BakePrice.
 

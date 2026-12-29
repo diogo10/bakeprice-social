@@ -447,3 +447,12 @@ Este documento é um registo de continuidade do projeto, não uma garantia de qu
 - Clarificado que o processo corre no Mac, mas a inferência é cloud através do OpenCode Console; o modelo gratuito pode estar disponível por tempo limitado.
 - A fila e as interações Instagram continuam locais e manuais; a IA apenas sugere classificações.
 - **Validação pendente:** `npm run typecheck`, `npm test` e chamada real no Mac com OpenCode autenticado e Nemotron selecionado.
+
+
+### Correção da apresentação da classificação IA no dashboard (2026-12-29)
+
+- Corrigida a renderização dos cartões de descoberta Safari: o bloco que apresentava o resultado IA tinha sido inserido por engano na renderização da fila, onde referenciava uma variável `post` inexistente.
+- A variável `ai` é agora criada dentro do cartão de descoberta, antes de ser adicionada ao DOM. A fila manual deixa de tentar renderizar informação de classificação.
+- Adicionado `opencode.jsonc` na raiz do projeto com Nemotron 3.5 Lightning Free como modelo predefinido e agente `plan`.
+- Corrigido também o import do modelo predefinido no backend.
+- Validação pendente: `npm run typecheck`, `npm test` e teste visual do dashboard no Mac.

@@ -366,7 +366,9 @@ export function createApp(
       res.json({
         ok: true,
         readOnly: true,
-        localOnly: true,
+        localOnly: !ai.configured,
+        classificationProvider: ai.configured ? "OpenCode Console" : null,
+        dataSentToCloud: ai.configured && ai.results.length > 0,
         classification: ai.configured ? "ai_enabled" : "not_configured",
         ai: { configured: ai.configured, model: ai.model, classified: ai.results.length, eligible: eligible.length },
         posts: scoredPosts.map((post) => ({
@@ -377,6 +379,7 @@ export function createApp(
         message: "Only links currently visible in the Safari page were inspected. AI results are suggestions; review each post before adding it to the queue.",
       });
     } catch (error) {
+      console.error("[BakePrice] Erro na descoberta/classificação Safari:", error);
       res.status(502).json({ ok: false, error: safeErrorMessage(error) });
     }
   });

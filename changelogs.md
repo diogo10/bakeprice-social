@@ -408,3 +408,10 @@ Este documento é um registo de continuidade do projeto, não uma garantia de qu
 - Corrigida a expressão regular de validação do URL do Instagram em `src/safari-discovery.ts`, que impedia o arranque do servidor com erro de transformação do TypeScript.
 - Reparado também o bloco de validação dos URLs de publicação para manter a verificação de host, caminho e duplicados.
 - A correção foi revista no código remoto; execução de `npm run typecheck` e `npm test` ainda pendente.
+
+
+### Filtro adicional de metadados de recomendações Instagram (2026-12-29)
+
+- A extração descarta agora candidatos de legenda que contenham rótulos como “Suggested for you”, “Liked by … and others” ou “View all comments”, mesmo quando aparecem concatenados com texto de localização.
+- A interface apresenta uma mensagem explícita quando não existe legenda fiável, em vez de mostrar metadados da interface como conteúdo.
+- Adicionado teste para o caso observado no feed (rótulo de recomendação seguido de nomes de cidades).

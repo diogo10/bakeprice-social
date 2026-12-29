@@ -687,7 +687,7 @@ document.querySelector("#discover-instagram-posts")?.addEventListener("click", a
     const body = await response.json();
     if (!response.ok || body.ok !== true || body.readOnly !== true) throw new Error(body.error || `Falha na descoberta (HTTP ${response.status}).`);
     renderSafariDiscovery(body.posts || []);
-    showEngagementStatus((body.posts || []).length + " publicação(ões) visíveis encontradas. " + (body.ai?.configured ? "IA classificou " + body.ai.classified + " de " + body.ai.eligible + " candidatas." : "IA não configurada; a heurística local foi aplicada.") + " Revê cada resultado antes de o adicionar à fila.");
+    showEngagementStatus((body.posts || []).length + " publicação(ões) visíveis encontradas. " + (body.ai?.configured ? "IA classificou " + body.ai.classified + " de " + body.ai.eligible + " candidatas. " + (body.ai.autoQueued || 0) + " relevante(s) adicionada(s) automaticamente à fila." + ((body.ai.alreadyQueued || 0) ? " " + body.ai.alreadyQueued + " já estavam na fila." : "") + " As classificações maybe ficam para revisão manual." : "IA não configurada; a heurística local foi aplicada. Nenhuma publicação foi adicionada automaticamente."));
     console.info("[BakePrice] Safari discovery: resultados recebidos.", { count: (body.posts || []).length, classified: body.ai?.classified ?? 0, elapsedSeconds: seconds });
   } catch (error) {
     output.textContent = "";

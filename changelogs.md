@@ -374,3 +374,14 @@ Este documento é um registo de continuidade do projeto, não uma garantia de qu
 - SafariDriver não foi usado porque gere uma sessão WebDriver separada e não permite anexar-se de forma suportada à janela normal já autenticada.
 - Adicionados testes unitários para a construção do script e interpretação dos resultados.
 - A execução real depende de validação local em macOS; não foi possível executá-la neste ambiente.
+
+
+### Descoberta read-only de publicações visíveis no Safari (2026-12-29)
+
+- Adicionado endpoint autenticado `POST /api/instagram/engagement/safari/discover`, que lê no Safari normal até 25 links de posts/reels/vídeos já visíveis na página (limite configurável de 1–50).
+- Recolhe URL, username quando disponível e texto visível do artigo; normaliza e deduplica URLs.
+- Adicionada interface para rever os resultados e adicionar individualmente cada publicação à fila SQLite. Nenhum resultado é guardado sem ação explícita do operador.
+- A relevância é uma pontuação heurística local por palavras-chave; não é IA e não envia conteúdo a serviços externos.
+- Não automatiza scroll, navegação por perfis, likes, comentários ou follows; não lê cookies, tokens ou armazenamento local.
+- Adicionados testes unitários para geração do script e validação/deduplicação dos resultados.
+- A validação real da recolha depende de Safari/Instagram em macOS; typecheck e suite completa ainda não foram executados neste ambiente.

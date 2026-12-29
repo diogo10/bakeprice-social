@@ -28,6 +28,8 @@ Sem `OPENCODE_AI_ENABLED=true`, a descoberta usa apenas a pontuação heurístic
 5. O OpenCode devolve classe (`relevant`, `maybe`, `irrelevant`), pontuação, confiança, motivo curto e ação sugerida (`review` ou `skip`).
 6. O dashboard apresenta a avaliação. O utilizador continua a decidir manualmente se adiciona uma publicação à fila.
 
+Durante a chamada, o dashboard apresenta um indicador animado, uma mensagem de estado e o tempo decorrido; após 10 segundos indica que está à espera do Nemotron e após 30 segundos avisa que a análise continua ativa.
+
 A classificação não adiciona automaticamente itens à fila nem executa likes, comentários, follows ou qualquer ação no Instagram.
 
 ## Privacidade e processamento
@@ -45,7 +47,7 @@ A página oficial indica que Nemotron 3.5 Lightning Free é disponibilizado por 
 - O modelo predefinido é `opencode/nemotron-3.5-lightning-free`, configurável por `OPENCODE_MODEL`.
 - O modelo está listado como gratuito no momento da documentação consultada, mas a disponibilidade gratuita é por tempo limitado e pode mudar.
 - Não existe polling nem classificação em background; a chamada acontece durante a descoberta manual.
-- A classificação é uma sugestão probabilística, não uma decisão definitiva. Legendas curtas, usernames ambíguos e contexto incompleto podem reduzir a confiança.
+- A classificação considera também o potencial de relação comercial: negócios com produção própria, novos menus, lançamentos sazonais, desenvolvimento de produtos e encomendas podem ser relevantes mesmo sem mencionar custos ou preços. O modelo deve exigir evidência de atividade profissional no setor e não confundir esse potencial com contas pessoais ou lifestyle. A classificação é uma sugestão probabilística, não uma decisão definitiva. Legendas curtas, usernames ambíguos e contexto incompleto podem reduzir a confiança.
 - Erros do CLI, autenticação ou modelo indisponível são apresentados como erro da descoberta; não são convertidos em classificação negativa.
 
 ## Validação

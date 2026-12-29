@@ -1,0 +1,27 @@
+# Descoberta de publicações visíveis no Safari
+
+## Utilização
+
+1. Inicia o dashboard local em macOS.
+2. Introduz a palavra-passe do painel.
+3. Abre o Instagram no Safari autenticado.
+4. Navega manualmente até ao feed ou perfil pretendido e faz scroll para carregar publicações.
+5. No dashboard, seleciona **Encontrar publicações visíveis no Safari**.
+6. Revê os URLs, texto recolhido e pontuação heurística. Seleciona **Adicionar à fila** apenas nas publicações relevantes.
+
+A recolha limita-se a um máximo de 25 links visíveis por execução (o endpoint permite 1–50). Não faz scroll, não abre publicações, não visita perfis e não tenta carregar mais conteúdo por si própria. Repete a operação depois de navegares manualmente no Safari.
+
+## Dados recolhidos
+
+Para cada link de publicação reconhecido (`/p/`, `/reel/` ou `/tv/`), tenta recolher o username e texto visível do elemento de artigo, limitado a 1.000 caracteres. O Instagram altera frequentemente a estrutura do DOM; alguns campos podem vir vazios ou conter texto adicional da interface. URLs são normalizados e deduplicados.
+
+A pontuação apresentada é uma **heurística local por palavras-chave** (pastelaria, confeitaria, bolos/sobremesas, custos/preços e produção alimentar). Não é IA, não usa um serviço externo e não deve ser interpretada como avaliação semântica. A classificação por IA fica para uma etapa posterior, depois de escolher/configurar um fornecedor e definir os dados que podem ser enviados.
+
+## Segurança e limites
+
+- O comando só lê o DOM atualmente visível na página aberta no Safari normal.
+- Não lê cookies, tokens, localStorage, mensagens ou dados de autenticação.
+- Não clica, não faz scroll automático, não segue contas, não comenta e não dá likes.
+- Nenhuma publicação é guardada automaticamente: cada resultado tem de ser revisto e adicionado manualmente à fila.
+- A fila SQLite continua local e deduplica URLs.
+- O comportamento depende da estrutura atual do Instagram e deve ser validado no Safari real em macOS.

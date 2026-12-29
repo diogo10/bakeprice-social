@@ -1,65 +1,74 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { classifyInstagramCandidates } from "../src/instagram-ai-classifier.js";
+import { classifyInstagramCandidates, DEFAULT_OPENCODE_MODEL } from "../src/instagram-ai-classifier.js";
 
 const candidates = [
   { username: "dan_doce", caption: "A mesa da virada já tem lugar reservado para a sobremesa?", postUrl: "https://www.instagram.com/p/ABC123/" },
 ];
+const validResult = { results: [{
+  postUrl: candidates[0]!.postUrl, label: "relevant", score: 88, confidence: 91,
+  reason: "Legenda menciona sobremesa.", suggestedAction: "review",
+}] };
 
-test("local classifier stays disabled when Ollama URL is not configured", async () => {
+test("AI classification remains disabled unless explicitly enabled", async () => {
   const result = await classifyInstagramCandidates(candidates);
   assert.equal(result.configured, false);
+  assert.equal(result.model, DEFAULT_OPENCODE_MODEL);
   assert.equal(result.results.length, 0);
 });
 
-test("local classifier sends bounded data to Ollama and parses validated results", async () => {
-  let requestUrl = "";
-  let requestBody = "";
-  const fetchImpl: typeof fetch = async (input, init) => {
-    requestUrl = String(input);
-    requestBody = String(init?.body ?? "");
-    return new Response(JSON.stringify({
-      message: { content: JSON.stringify({ results: [{
-        postUrl: candidates[0]!.postUrl, label: "relevant", score: 88, confidence: 91,
-        reason: "Legenda menciona sobremesa.", suggestedAction: "review",
-      }] }) },
-    }), { status: 200, headers: { "content-type": "application/json" } });
-  };
+test("uses OpenCode CLI with Nemotron and parses JSONL text events", async () => {
+  let args: string[] = [];
+  let prompt = "";
+  let command = "";
   const result = await classifyInstagramCandidates(candidates, {
-    baseUrl: "http://127.0.0.1:11434",
-    model: "qwen2.5:3b",
-    fetchImpl,
+    enabled: true,
+    runner: async (receivedArgs, receivedPrompt, receivedCommand) => {
+      args = receivedArgs; prompt = receivedPrompt; command = receivedCommand;
+      return JSON.stringify({ type: "text", part: { type: "text", text: JSON.stringify(validResult) } }) + "\n";
+    },
   });
-  assert.equal(requestUrl, "http://127.0.0.1:11434/api/chat");
-  assert.match(requestBody, /dan_doce/);
+  assert.equal(command, "opencode");
+  assert.deepEqual(args, ["run", "--format", "json", "--agent", "plan", "--model", DEFAULT_OPENCODE_MODEL]);
+  assert.match(prompt, /dan_doce/);
   assert.equal(result.configured, true);
-  assert.equal(result.model, "qwen2.5:3b");
+  assert.equal(result.model, DEFAULT_OPENCODE_MODEL);
   assert.equal(result.results[0]?.label, "relevant");
   assert.equal(result.results[0]?.score, 88);
 });
 
-test("local classifier rejects remote Ollama endpoints", async () => {
-  await assert.rejects(
-    classifyInstagramCandidates(candidates, { baseUrl: "https://example.com" }),
-    /local HTTP endpoint/,
-  );
+test("bounds candidate count and caption size before sending to OpenCode", async () => {
+  let prompt = "";
+  const many = Array.from({ length: 30 }, (_, index) => ({
+    username: "baker", caption: "x".repeat(1500), postUrl: `https://www.instagram.com/p/POST${index}/`,
+  }));
+  await classifyInstagramCandidates(many, {
+    enabled: true,
+    runner: async (_args, value) => { prompt = value; return JSON.stringify({ results: [] }); },
+  });
+  assert.match(prompt, /POST24/);
+  assert.doesNotMatch(prompt, /POST25/);
+  assert.equal(prompt.includes("x".repeat(1001)), false);
 });
 
-test("local classifier ignores unknown URLs and invalid labels", async () => {
-  const fetchImpl: typeof fetch = async () => new Response(JSON.stringify({
-    message: { content: JSON.stringify({ results: [
+test("ignores unknown URLs and invalid labels", async () => {
+  const result = await classifyInstagramCandidates(candidates, {
+    enabled: true,
+    runner: async () => JSON.stringify({ results: [
       { postUrl: "https://example.com/fake", label: "relevant", score: 99, confidence: 99, suggestedAction: "review" },
-      { postUrl: candidates[0]!.postUrl, label: "maybe-invented", score: 50, confidence: 50, suggestedAction: "review" },
-    ] }) },
-  }), { status: 200, headers: { "content-type": "application/json" } });
-  const result = await classifyInstagramCandidates(candidates, { baseUrl: "http://localhost:11434", fetchImpl });
+      { postUrl: candidates[0]!.postUrl, label: "invented", score: 50, confidence: 50, suggestedAction: "review" },
+    ] }),
+  });
   assert.equal(result.results.length, 0);
 });
 
-test("local classifier reports Ollama errors", async () => {
-  const fetchImpl: typeof fetch = async () => new Response("model not found", { status: 404 });
+test("rejects malformed model output", async () => {
+  await assert.rejects(classifyInstagramCandidates(candidates, { enabled: true, runner: async () => "not JSON" }), /JSON válido/);
+});
+
+test("surfaces OpenCode execution errors", async () => {
   await assert.rejects(
-    classifyInstagramCandidates(candidates, { baseUrl: "http://localhost:11434", fetchImpl }),
-    /HTTP 404/,
+    classifyInstagramCandidates(candidates, { enabled: true, runner: async () => { throw new Error("OpenCode unavailable"); } }),
+    /OpenCode unavailable/,
   );
 });

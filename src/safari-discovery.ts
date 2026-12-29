@@ -76,7 +76,7 @@ export function cleanInstagramCaption(value: string): string {
 
 export function parseSafariVisiblePosts(output: string): SafariDiscoveredPost[] {
   const parsed = JSON.parse(output.trim()) as { url?: unknown; posts?: unknown };
-  if (typeof parsed.url !== "string" || !/^https:\\/\\/(www\\.)?instagram\\.com\\//.test(parsed.url)) {
+  if (typeof parsed.url !== "string" || !/^https:\/\/(www\.)?instagram\.com\//.test(parsed.url)) {
     throw new Error("O Safari não está numa página do Instagram.");
   }
   if (!Array.isArray(parsed.posts)) return [];
@@ -86,7 +86,7 @@ export function parseSafariVisiblePosts(output: string): SafariDiscoveredPost[] 
     if (!raw || typeof raw !== "object") continue;
     const item = raw as Record<string, unknown>;
     if (typeof item.postUrl !== "string" || typeof item.username !== "string") continue;
-    const url = new URL(item.postUrl);
+      || !/^\/(p|reel|tv)\/[A-Za-z0-9_-]+\/$/.test(url.pathname)
     if (!["instagram.com", "www.instagram.com"].includes(url.hostname)
       || !/^\\/(p|reel|tv)\\/[A-Za-z0-9_-]+\\/$/.test(url.pathname)
       || seen.has(item.postUrl)) continue;

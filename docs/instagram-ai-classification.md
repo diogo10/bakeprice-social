@@ -2,38 +2,51 @@
 
 ## Configuração opcional
 
-A classificação por IA usa a API OpenAI no backend local. No ficheiro `.env`, configura:
+A classificação usa o OpenCode CLI instalado no Mac e a conta OpenCode Console já autenticada. Não é necessária uma API key adicional no BakePrice.
+
+1. Abre o OpenCode no terminal e executa `/connect`.
+2. Escolhe **OpenCode** e autentica-te na tua conta OpenCode Console.
+3. Executa `/models` e confirma que **Nemotron 3.5 Lightning Free** está disponível.
+4. No ficheiro local `.env`, ativa a classificação:
 
 ```dotenv
-OPENAI_API_KEY=...
-OPENAI_MODEL=gpt-4o-mini
+OPENCODE_AI_ENABLED=true
+OPENCODE_MODEL=opencode/nemotron-3.5-lightning-free
+OPENCODE_CLI=opencode
 ```
 
-A chave permanece no processo Node.js e nunca é enviada ao browser. Não a coloques no Git, no dashboard ou em mensagens. Sem a chave, a descoberta continua a funcionar apenas com a pontuação heurística.
+O identificador segue o formato `provider/model` documentado pelo OpenCode. O modelo gratuito pode estar disponível por tempo limitado. Se o executável não estiver no PATH do processo Node.js, define `OPENCODE_CLI` para o caminho absoluto do binário.
+
+Sem `OPENCODE_AI_ENABLED=true`, a descoberta usa apenas a pontuação heurística local. O BakePrice invoca `opencode run --format json` sem abrir a interface interativa, escolhe explicitamente o modelo configurado e usa o agente `plan`. A execução é feita a partir de uma pasta temporária, sem expor o repositório BakePrice ao contexto do modelo.
 
 ## Fluxo
 
 1. A descoberta recolhe apenas os links e texto já visíveis no Safari.
 2. A heurística local calcula a relevância inicial.
-3. Só candidatos com pontuação mínima de 15 e sem sinais negativos são enviados para classificação por IA.
-4. Os candidatos são enviados em lote, até 25 por chamada.
-5. A IA devolve uma classe (`relevant`, `maybe`, `irrelevant`), pontuação, confiança, motivo curto e ação sugerida (`review` ou `skip`).
+3. Só candidatos com pontuação mínima de 15 e sem sinais negativos seguem para IA.
+4. Os candidatos são enviados em lote, até 25 por execução; usernames têm até 30 caracteres e legendas até 1.000 caracteres.
+5. O OpenCode devolve classe (`relevant`, `maybe`, `irrelevant`), pontuação, confiança, motivo curto e ação sugerida (`review` ou `skip`).
 6. O dashboard apresenta a avaliação. O utilizador continua a decidir manualmente se adiciona uma publicação à fila.
 
 A classificação não adiciona automaticamente itens à fila nem executa likes, comentários, follows ou qualquer ação no Instagram.
 
-## Dados enviados ao fornecedor
+## Privacidade e processamento
 
-São enviados apenas username, legenda (até 1.000 caracteres) e URL da publicação para associar a resposta ao resultado. Não são enviados cookies, tokens, mensagens, dados da conta ou dados de autenticação. Ao ativar `OPENAI_API_KEY`, estes dados textuais são processados pela API OpenAI; considera esta transferência antes de ativar a funcionalidade.
+O BakePrice e o processo OpenCode CLI correm localmente no Mac, mas **a inferência não é local**: o prompt e os dados de classificação são enviados para a infraestrutura OpenCode Console e processados pelo modelo na cloud.
+
+São enviados apenas username, legenda truncada e URL da publicação para associar a resposta ao resultado. Não são enviados cookies, tokens, mensagens privadas, dados da conta ou credenciais Instagram. O OpenCode gere a autenticação; o BakePrice não lê nem guarda a API key da OpenCode.
+
+A página oficial indica que Nemotron 3.5 Lightning Free é disponibilizado por tempo limitado para recolha de feedback e melhoria do modelo. Não envies dados pessoais ou confidenciais através desta funcionalidade. Consulta também os termos atuais do OpenCode Console antes de ativar.
 
 ## Limites e custos
 
-- A chamada é opcional e só acontece quando existe chave configurada e candidatos elegíveis.
+- A chamada é opcional e só acontece quando `OPENCODE_AI_ENABLED=true` e existem candidatos elegíveis.
 - O limite é de 25 candidatos por execução.
-- O modelo predefinido é `gpt-4o-mini`, configurável por `OPENAI_MODEL`.
-- O custo depende do modelo e do volume de texto; a aplicação não faz chamadas contínuas nem em background.
+- O modelo predefinido é `opencode/nemotron-3.5-lightning-free`, configurável por `OPENCODE_MODEL`.
+- O modelo está listado como gratuito no momento da documentação consultada, mas a disponibilidade gratuita é por tempo limitado e pode mudar.
+- Não existe polling nem classificação em background; a chamada acontece durante a descoberta manual.
 - A classificação é uma sugestão probabilística, não uma decisão definitiva. Legendas curtas, usernames ambíguos e contexto incompleto podem reduzir a confiança.
-- Erros do fornecedor (por exemplo, chave inválida, quota ou indisponibilidade) são apresentados como erro da descoberta; não são convertidos em classificação negativa.
+- Erros do CLI, autenticação ou modelo indisponível são apresentados como erro da descoberta; não são convertidos em classificação negativa.
 
 ## Validação
 
@@ -41,3 +54,5 @@ São enviados apenas username, legenda (até 1.000 caracteres) e URL da publica�
 npm run typecheck
 npm test
 ```
+
+A validação unitária usa um runner simulado; é necessário testar uma chamada real no Mac depois de autenticar o OpenCode e confirmar o modelo em `/models`.

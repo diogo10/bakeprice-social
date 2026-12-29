@@ -36,9 +36,19 @@ export function buildSafariVisiblePostsScript(maxItems = 25): string {
 tell application "Safari"
   activate
   if (count of windows) = 0 then error "Safari não tem janela aberta."
-  tell current tab of front window
-    set discoveryResult to do JavaScript "${probe.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"
-  end tell
+  set targetTab to missing value
+  repeat with safariWindow in windows
+    repeat with safariTab in tabs of safariWindow
+      set tabURL to URL of safariTab
+      if tabURL contains "instagram.com" then
+        set targetTab to safariTab
+        exit repeat
+      end if
+    end repeat
+    if targetTab is not missing value then exit repeat
+  end repeat
+  if targetTab is missing value then error "Não foi encontrado nenhum separador do Instagram nas janelas do Safari. Abre o Instagram no Safari e tenta novamente."
+  set discoveryResult to do JavaScript "${probe.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}" in targetTab
   return discoveryResult
 end tell
 `.trim();

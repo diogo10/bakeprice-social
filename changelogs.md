@@ -475,3 +475,14 @@ Este documento é um registo de continuidade do projeto, não uma garantia de qu
 - O botão fica desativado durante o pedido e o indicador desaparece tanto em sucesso como em erro.
 - Atualizados testes do prompt e documentação.
 - Validação pendente: `npm run typecheck`, `npm test` e teste visual no Mac.
+
+
+### Adição automática à fila das publicações classificadas como relevant (2026-12-29)
+
+- Quando a classificação IA está ativa, os resultados `relevant` são adicionados automaticamente à fila SQLite local.
+- A nota de cada entrada regista score, confiança e justificação devolvidos pelo modelo.
+- URLs já existentes são deduplicados; a resposta da descoberta informa quantos itens foram adicionados e quantos já estavam na fila.
+- Resultados `maybe` e `irrelevant` não são adicionados automaticamente e permanecem para revisão manual.
+- A automatização não executa likes, comentários, follows nem ações na conta Instagram.
+- Atualizados README? (não necessário), documentação de classificação/interação e feedback do dashboard.
+- Validação pendente: `npm run typecheck`, `npm test` e teste real no Mac.

@@ -13,9 +13,9 @@ A recolha limita-se a um máximo de 25 links visíveis por execução (o endpoin
 
 ## Dados recolhidos
 
-Para cada link de publicação reconhecido (`/p/`, `/reel/` ou `/tv/`), tenta recolher o username e texto visível do elemento de artigo, limitado a 1.000 caracteres. O Instagram altera frequentemente a estrutura do DOM; alguns campos podem vir vazios ou conter texto adicional da interface. URLs são normalizados e deduplicados.
+Para cada link de publicação reconhecido (`/p/`, `/reel/` ou `/tv/`), tenta recolher o username a partir de um link de perfil e a legenda a partir de elementos de texto do artigo (`span[dir=auto]`), escolhendo o candidato textual mais longo e limitando-o a 1.000 caracteres. Filtra rótulos comuns da interface como Follow, Suggested for you, Liked by, More e contagens isoladas. A estrutura do DOM do Instagram muda frequentemente; alguns campos podem continuar vazios ou conter ruído. URLs são normalizados e deduplicados.
 
-A pontuação apresentada é uma **heurística local por palavras-chave** (pastelaria, confeitaria, bolos/sobremesas, custos/preços e produção alimentar). Não é IA, não usa um serviço externo e não deve ser interpretada como avaliação semântica. A classificação por IA fica para uma etapa posterior, depois de escolher/configurar um fornecedor e definir os dados que podem ser enviados.
+A pontuação apresentada é uma **heurística local por palavras-chave** (pastelaria, confeitaria, bolos/sobremesas, custos/preços e produção alimentar), com penalizações para sinais de eventos/exposições e promoções genéricas. Os sinais negativos são apresentados na interface. Não é IA, não usa um serviço externo e não deve ser interpretada como avaliação semântica. A classificação por IA fica para uma etapa posterior, depois de escolher/configurar um fornecedor e definir os dados que podem ser enviados.
 
 ## Segurança e limites
 

@@ -651,6 +651,9 @@ document.querySelector("#discover-instagram-posts")?.addEventListener("click", a
   const button = event.currentTarget;
   const password = document.querySelector("#password")?.value?.trim() || "";
   const output = document.querySelector("#safari-discovery-results");
+  const loading = document.querySelector("#safari-discovery-loading");
+  const loadingText = document.querySelector("#safari-discovery-loading-text");
+  const elapsedText = document.querySelector("#safari-discovery-elapsed");
   output.hidden = false;
   if (!password) {
     showEngagementStatus("Introduz primeiro a palavra-passe do painel.", true);
@@ -658,7 +661,22 @@ document.querySelector("#discover-instagram-posts")?.addEventListener("click", a
     return;
   }
   button.disabled = true;
-  button.textContent = "A ler o Safari…";
+  button.textContent = "A analisar publicações…";
+  loading.hidden = false;
+  loadingText.textContent = "A ler as publicações visíveis no Safari e a iniciar o Nemotron…";
+  elapsedText.textContent = "Tempo decorrido: 0 s";
+  output.replaceChildren();
+  const startedAt = Date.now();
+  let seconds = 0;
+  const progressTimer = setInterval(() => {
+    seconds = Math.floor((Date.now() - startedAt) / 1000);
+    elapsedText.textContent = "Tempo decorrido: " + seconds + " s";
+    if (seconds >= 30) {
+      loadingText.textContent = "O Nemotron ainda está a analisar. A chamada continua ativa; não feches esta página.";
+    } else if (seconds >= 10) {
+      loadingText.textContent = "A aguardar a resposta do Nemotron através do OpenCode…";
+    }
+  }, 1000);
   console.info("[BakePrice] Safari discovery: a pedir links visíveis.");
   try {
     const response = await fetch("/api/instagram/engagement/safari/discover", {
@@ -667,15 +685,17 @@ document.querySelector("#discover-instagram-posts")?.addEventListener("click", a
       body: JSON.stringify({ maxItems: 25 }),
     });
     const body = await response.json();
-    if (!response.ok || body.ok !== true || body.readOnly !== true) throw new Error(body.error || "Falha na descoberta.");
+    if (!response.ok || body.ok !== true || body.readOnly !== true) throw new Error(body.error || `Falha na descoberta (HTTP ${response.status}).`);
     renderSafariDiscovery(body.posts || []);
     showEngagementStatus((body.posts || []).length + " publicação(ões) visíveis encontradas. " + (body.ai?.configured ? "IA classificou " + body.ai.classified + " de " + body.ai.eligible + " candidatas." : "IA não configurada; a heurística local foi aplicada.") + " Revê cada resultado antes de o adicionar à fila.");
-    console.info("[BakePrice] Safari discovery: resultados recebidos.", { count: (body.posts || []).length });
+    console.info("[BakePrice] Safari discovery: resultados recebidos.", { count: (body.posts || []).length, classified: body.ai?.classified ?? 0, elapsedSeconds: seconds });
   } catch (error) {
     output.textContent = "";
     showEngagementStatus(error instanceof Error ? error.message : "Falha na descoberta.", true);
     console.error("[BakePrice] Safari discovery falhou.", error);
   } finally {
+    clearInterval(progressTimer);
+    loading.hidden = true;
     button.disabled = false;
     button.textContent = "Encontrar publicações visíveis no Safari";
   }

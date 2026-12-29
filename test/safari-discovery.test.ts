@@ -44,3 +44,8 @@ test("discovery parser cleans interface noise from extracted captions", () => {
   ] }));
   assert.equal(posts[0].caption, "Bolos artesanais para a tua mesa");
 });
+
+test("caption cleaner drops suggested-feed metadata mixed with location labels", () => {
+  assert.equal(cleanInstagramCaption("Suggested for youSão Paulo CapitalSão Paulo Capital"), "");
+  assert.equal(cleanInstagramCaption("Liked by lamissdoceria and others"), "");
+});

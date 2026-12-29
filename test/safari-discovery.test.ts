@@ -9,8 +9,8 @@ test("Safari discovery script reads visible post links and caps collection", () 
   assert.match(script, /repeat with safariWindow in windows/);
   assert.match(script, /repeat with safariTab in tabs of safariWindow/);
   assert.match(script, /targetTab is missing value/);
-  assert.match(script, /closest\("article"\)/);
-  assert.match(script, /span\[dir="auto"\]/);
+  assert.ok(script.includes('closest(\\"article\\")'));
+  assert.ok(script.includes('span[dir=\\"auto\\"]'));
   assert.match(script, /uiPattern/);
   assert.match(script, /posts.length >= 12/);
   assert.doesNotMatch(script, /click\(|\.click\(|document\.cookie|localStorage/);

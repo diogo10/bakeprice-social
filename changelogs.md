@@ -363,3 +363,14 @@ Este documento é um registo de continuidade do projeto, não uma garantia de qu
 - Atualizados README e `docs/instagram-engagement.md` com o comportamento e as limitações.
 - Adicionado teste unitário para verificar a construção do AppleScript, incluindo o caso sem janelas abertas.
 - Não foram executados testes macOS/Safari neste ambiente. O utilizador irá fazer pull da branch e validar localmente; `npm run typecheck` e `npm test` permanecem por executar nesta alteração.
+
+
+### Diagnóstico read-only da sessão Safari autenticada (2026-12-29)
+
+- Adicionado `npm run diagnose:safari-session`, que abre o Instagram num separador do Safari normal e lê URL, título, estado de carregamento e presença do formulário de login.
+- O diagnóstico usa Apple Events no perfil/sessão normal do Safari; requer o menu Desenvolvimento e a opção «Permitir JavaScript a partir de Apple Events».
+- Não lê cookies, tokens ou armazenamento local e não executa likes, comentários, follows ou outras ações.
+- A indicação de sessão aparentemente autenticada é apenas heurística e não confirma a identidade da conta.
+- SafariDriver não foi usado porque gere uma sessão WebDriver separada e não permite anexar-se de forma suportada à janela normal já autenticada.
+- Adicionados testes unitários para a construção do script e interpretação dos resultados.
+- A execução real depende de validação local em macOS; não foi possível executá-la neste ambiente.

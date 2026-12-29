@@ -14,6 +14,11 @@
     h2{font-size:18px;margin:0 0 8px}.muted{color:#766b62;line-height:1.55}
     .status{display:inline-flex;align-items:center;gap:8px;background:#f3eadf;padding:8px 12px;border-radius:999px;font-size:13px}
     .dot{width:8px;height:8px;border-radius:50%;background:#c17c44}
+    .discovery-loading{display:flex;align-items:center;gap:14px;margin:18px 0;padding:16px 18px;border:1px solid #e8d9cc;border-radius:12px;background:#f8f0e8;color:#5a4032}
+    .discovery-spinner{width:24px;height:24px;flex:0 0 24px;border:3px solid #e6cbbb;border-top-color:#bd6036;border-radius:50%;animation:bakeprice-spin .8s linear infinite}
+    .discovery-loading strong{display:block;margin-bottom:3px}.discovery-loading small{color:#766b62}
+    @keyframes bakeprice-spin{to{transform:rotate(360deg)}}
+    @media(prefers-reduced-motion:reduce){.discovery-spinner{animation:none;border-top-color:#bd6036}}
     label{display:block;font-size:13px;font-weight:650;margin:16px 0 6px}
     input,textarea,select{width:100%;padding:12px;border:1px solid #ddcfc2;border-radius:10px;background:white;font:inherit;color:inherit}
     textarea{min-height:130px;resize:vertical}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -46,7 +51,8 @@
     <p class="muted">Abre o Instagram numa janela normal do Safari para reutilizar a tua sessão. Navega pelas páginas que já segues, copia o URL de uma publicação e adiciona-a à fila. O BakePrice não dá likes nem executa ações na conta.</p>
     <button id="open-instagram-safari" type="button">Abrir Instagram no Safari</button>
     <button id="discover-instagram-posts" type="button">Encontrar publicações visíveis no Safari</button>
-    <p class="muted">A descoberta lê apenas os links que já estão visíveis na página atual. Faz scroll manualmente no Safari para carregar mais resultados. A relevância é uma pontuação heurística, não uma classificação por IA.</p>
+    <p class="muted">A descoberta lê apenas os links que já estão visíveis na página atual. Faz scroll manualmente no Safari para carregar mais resultados. A relevância combina sinais heurísticos com análise IA e potencial de relação comercial para o BakePrice.</p>
+    <div id="safari-discovery-loading" class="discovery-loading" role="status" aria-live="polite" aria-atomic="true" hidden><span class="discovery-spinner" aria-hidden="true"></span><div><strong id="safari-discovery-loading-text">A preparar a análise…</strong><small id="safari-discovery-elapsed">Tempo decorrido: 0 s</small></div></div>
     <div id="safari-discovery-results" hidden aria-live="polite"></div>
     <div class="row">
       <div><label for="engagement-username">Página / utilizador</label><input id="engagement-username" type="text" maxlength="30" placeholder="@nome_da_pagina"></div>
